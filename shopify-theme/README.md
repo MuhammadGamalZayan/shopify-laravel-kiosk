@@ -133,9 +133,13 @@ signed-in customer is (`/apps/kiosk/session` → `role`). No user or password is
 3. The cashier and kitchen top bars have **Log out**: it signs out on Shopify and the guard
    brings the screen back to the login page. The kiosk has no Log out button.
 
-On the **kiosk** account every page also behaves like a touch screen: no scrollbars (pages
-still scroll), and a long press or right click doesn't select or copy text, save or drag a
-picture, or open a menu (typing fields still work).
+**Touch-screen behaviour (Theme settings → Kiosk screens).** On the chosen accounts (kiosk
+by default) every page can hide its scrollbars (pages still scroll) and block text selection,
+the long-press / right-click menu and dragging pictures; each part has its own checkbox,
+typing fields always work, and ordinary customers are never affected. To add the group:
+Edit code → `config/settings_schema.json` → before the last `]`, add a comma after the last
+`}` and paste the contents of [`config/kiosk-settings-schema-group.json`](config/kiosk-settings-schema-group.json).
+Until then everything is on for the kiosk account.
 
 The answer is remembered in the browser tab for 10 minutes, so pages don't wait for Laravel
 each time (a changed role applies after that, or after signing out and in). If Laravel can't

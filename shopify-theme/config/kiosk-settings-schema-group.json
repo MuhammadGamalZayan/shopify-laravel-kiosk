@@ -1,0 +1,47 @@
+{
+  "name": "Kiosk screens",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Touch-screen behaviour for the kiosk accounts. It applies only to accounts signed in as the screens chosen below, never to ordinary customers, and is paused inside the theme editor."
+    },
+    {
+      "type": "select",
+      "id": "kiosk_touch_screens",
+      "label": "Apply to",
+      "default": "kiosk",
+      "options": [
+        { "value": "kiosk", "label": "Kiosk only" },
+        { "value": "kiosk_kitchen", "label": "Kiosk and kitchen" },
+        { "value": "all", "label": "Kiosk, kitchen and cashier" },
+        { "value": "none", "label": "Off" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_hide_scrollbars",
+      "label": "Hide scrollbars",
+      "default": true,
+      "info": "Pages and lists still scroll."
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_block_selection",
+      "label": "Block text selection and copying",
+      "default": true,
+      "info": "Typing fields (name, phone, coupon, search) still work."
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_block_menu",
+      "label": "Block the long-press / right-click menu",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_block_image_drag",
+      "label": "Block dragging and saving images",
+      "default": true
+    }
+  ]
+}

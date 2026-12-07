@@ -20,9 +20,11 @@
   Laravel, which refuses any request from an account without the right role.
   Skipped inside the theme editor and on Shopify's own account / captcha / password pages.
 
-  On the kiosk account every page also behaves like a touch screen (class "kiosk-touch"):
-  no scrollbars (pages still scroll), and a long press or right click doesn't select or
-  copy text, save or drag a picture, or open a menu. Typing fields still work normally.
+  Touch-screen behaviour (Theme settings → "Kiosk screens"; the group is in
+  config/kiosk-settings-schema-group.json): on the chosen accounts (kiosk by default) every
+  page can hide its scrollbars (pages still scroll) and block text selection, the
+  long-press / right-click menu and dragging pictures. Typing fields always work. Without
+  that settings group everything is on for the kiosk account.
 {%- endcomment -%}
 {%- unless request.design_mode -%}
   {%- liquid
@@ -32,16 +34,48 @@
     assign guard_kitchen = kitchen | default: '/pages/kitchen'
     assign guard_home = home | default: '/'
     assign guard_proxy = proxy | default: '/apps/kiosk'
+
+    comment
+      Touch-screen settings. A checkbox missing from Theme settings (group not added yet)
+      counts as on, so only an explicit "off" turns a part off.
+    endcomment
+    assign touch_screens = settings.kiosk_touch_screens | default: 'kiosk'
+    case touch_screens
+      when 'none'
+        assign touch_roles = ''
+      when 'kiosk_kitchen'
+        assign touch_roles = 'kiosk,kitchen'
+      when 'all'
+        assign touch_roles = 'kiosk,kitchen,cashier'
+      else
+        assign touch_roles = 'kiosk'
+    endcase
+    assign touch_scrollbars = true
+    if settings.kiosk_hide_scrollbars == false
+      assign touch_scrollbars = false
+    endif
+    assign touch_selection = true
+    if settings.kiosk_block_selection == false
+      assign touch_selection = false
+    endif
+    assign touch_menu = true
+    if settings.kiosk_block_menu == false
+      assign touch_menu = false
+    endif
+    assign touch_drag = true
+    if settings.kiosk_block_image_drag == false
+      assign touch_drag = false
+    endif
   -%}
   <style>
     html.kiosk-guard-wait body { visibility: hidden !important; }
-    html.kiosk-touch, html.kiosk-touch * { scrollbar-width: none; -ms-overflow-style: none; }
-    html.kiosk-touch ::-webkit-scrollbar { display: none; width: 0; height: 0; }
-    html.kiosk-touch body, html.kiosk-touch body * {
-      -webkit-user-select: none; user-select: none;
-      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    html.kiosk-touch-scrollbars, html.kiosk-touch-scrollbars * { scrollbar-width: none; -ms-overflow-style: none; }
+    html.kiosk-touch-scrollbars ::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    html.kiosk-touch-selection body, html.kiosk-touch-selection body * {
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     }
-    html.kiosk-touch img, html.kiosk-touch a { -webkit-user-drag: none; }
+    html.kiosk-touch-menu body, html.kiosk-touch-menu body * { -webkit-touch-callout: none; }
+    html.kiosk-touch-drag img, html.kiosk-touch-drag a { -webkit-user-drag: none; }
     html.kiosk-touch input, html.kiosk-touch textarea, html.kiosk-touch [contenteditable="true"] {
       -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
     }
@@ -59,7 +93,14 @@
         cashierHistory: {{ guard_cashier_history | json }},
         kitchen: {{ guard_kitchen | json }},
         home: {{ guard_home | json }},
-        proxy: {{ guard_proxy | json }}
+        proxy: {{ guard_proxy | json }},
+        touch: {
+          roles: {{ touch_roles | split: ',' | json }},
+          scrollbars: {{ touch_scrollbars | json }},
+          selection: {{ touch_selection | json }},
+          menu: {{ touch_menu | json }},
+          drag: {{ touch_drag | json }}
+        }
       };
       var CACHE_PREFIX = 'kiosk-role:';
       var CACHE_MS = 10 * 60 * 1000;
@@ -106,22 +147,35 @@
         root.classList.remove('kiosk-guard-wait');
       }
 
-      /** Kiosk screens: no menu, selection or dragging from a long press / right click. */
-      function touchMode() {
-        if (root.classList.contains('kiosk-touch')) return;
+      /**
+       * Touch-screen behaviour for the accounts chosen in Theme settings → Kiosk screens:
+       * each part (scrollbars, selection, menu, dragging) can be switched off there.
+       */
+      function touchMode(role) {
+        var touch = config.touch;
+        if (touch.roles.indexOf(role) === -1 || root.classList.contains('kiosk-touch')) return;
         root.classList.add('kiosk-touch');
         var typing = function (target) {
           return !!(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
         };
-        document.addEventListener('contextmenu', function (event) {
-          if (!typing(event.target)) event.preventDefault();
-        }, true);
-        document.addEventListener('dragstart', function (event) {
-          if (!typing(event.target)) event.preventDefault();
-        }, true);
-        document.addEventListener('selectstart', function (event) {
-          if (!typing(event.target)) event.preventDefault();
-        }, true);
+        var block = function (type) {
+          document.addEventListener(type, function (event) {
+            if (!typing(event.target)) event.preventDefault();
+          }, true);
+        };
+        if (touch.scrollbars) root.classList.add('kiosk-touch-scrollbars');
+        if (touch.selection) {
+          root.classList.add('kiosk-touch-selection');
+          block('selectstart');
+        }
+        if (touch.menu) {
+          root.classList.add('kiosk-touch-menu');
+          block('contextmenu');
+        }
+        if (touch.drag) {
+          root.classList.add('kiosk-touch-drag');
+          block('dragstart');
+        }
       }
       /** Tells the login page what happened: { signedIn, role } (role: kiosk|cashier|kitchen|none|error). */
       function announce(state) {
@@ -167,8 +221,8 @@
 
       function route(role) {
         announce({ signedIn: true, role: role });
+        touchMode(role);
         if (role === 'kiosk') {
-          touchMode();
           var staffOnly = [clean(config.cashier), clean(config.cashierHistory), clean(config.kitchen), clean(config.login)];
           return staffOnly.indexOf(here) === -1 ? reveal() : go(config.home);
         }
