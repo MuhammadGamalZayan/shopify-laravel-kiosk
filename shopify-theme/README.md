@@ -10,7 +10,7 @@ API contract: [`../docs/kiosk-checkout-api.md`](../docs/kiosk-checkout-api.md).
 | File | Purpose |
 | --- | --- |
 | `templates/page.kiosk-checkout.json` | Page template: banner → items → coupon → total → customer → payment |
-| `sections/kiosk-checkout-banner.liquid` | "Back to the menu" button, title, subtitle, colours |
+| `sections/kiosk-checkout-banner.liquid` | "Back to the menu" button, title, subtitle, colours; can stay at the top, with the section under it (e.g. Brand logo) |
 | `sections/kiosk-checkout-cart.liquid` | Order lines: quantity −/+, remove, note per item |
 | `sections/kiosk-checkout-coupon.liquid` | Coupon box: type the code or scan its barcode / QR; Apply, Remove coupon |
 | `sections/kiosk-checkout-summary.liquid` | Order total card (subtotal and each discount when there are any) |
