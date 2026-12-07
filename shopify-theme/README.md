@@ -10,7 +10,7 @@ API contract: [`../docs/kiosk-checkout-api.md`](../docs/kiosk-checkout-api.md).
 | File | Purpose |
 | --- | --- |
 | `templates/page.kiosk-checkout.json` | Page template: banner → items → coupon → total → customer → payment |
-| `sections/kiosk-checkout-banner.liquid` | "Back to the menu" button, title, subtitle, colours; can stay at the top, with the section under it (e.g. Brand logo) |
+| `sections/kiosk-checkout-banner.liquid` | "Back to the menu" button, title, subtitle, colours; "Keep this section at the top" |
 | `sections/kiosk-checkout-cart.liquid` | Order lines: quantity −/+, remove, note per item |
 | `sections/kiosk-checkout-coupon.liquid` | Coupon box: type the code or scan its barcode / QR; Apply, Remove coupon |
 | `sections/kiosk-checkout-summary.liquid` | Order total card (subtotal and each discount when there are any) |
@@ -19,6 +19,7 @@ API contract: [`../docs/kiosk-checkout-api.md`](../docs/kiosk-checkout-api.md).
 | `snippets/kiosk-cart-line.liquid` | One order line (+ its variants as JSON for "Change") |
 | `snippets/kiosk-variant-dialog.liquid` | "Change flavour / size" dialog |
 | `snippets/kiosk-payment-dialogs.liquid` | Processing / card machine / error dialogs |
+| `snippets/kiosk-sticky-section.liquid` | "Keep this section at the top" for any section (the banner, or a theme section such as Brand logo: add the render line and the checkbox to it); sticky sections stack in page order |
 | `snippets/kiosk-icon.liquid` | Inline icons |
 | `snippets/kiosk-floating-cart.liquid` | Floating cart button on every page except `/pages/checkouts` and `/pages/order-success`; opens the Glozin cart drawer. Add `{% render 'kiosk-floating-cart' %}` before `</body>` in `layout/theme.liquid` |
 | `snippets/kiosk-login-guard.liquid` | Rendered by every kiosk section; renders `kiosk-role-guard` |

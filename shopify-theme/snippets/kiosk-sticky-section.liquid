@@ -1,0 +1,55 @@
+{%- comment -%}
+  Keeps the section that renders it at the top of the screen while the page scrolls.
+  Any section can use it, in any order: each one stops right under the sticky sections
+  above it on the page (their measured heights, so it follows them when they change).
+
+    {% render 'kiosk-sticky-section', enabled: section.settings.kiosk_sticky %}
+
+  With its schema setting:
+    { "type": "checkbox", "id": "kiosk_sticky", "label": "Keep this section at the top", "default": false }
+{%- endcomment -%}
+{%- if enabled -%}
+  <span hidden data-kiosk-sticky></span>
+  <script>
+    (function () {
+      if (window.KioskSticky) return window.KioskSticky.update();
+
+      var observer = window.ResizeObserver ? new ResizeObserver(function () { update(); }) : null;
+
+      /** Each sticky section's top = the heights of the sticky sections above it, in page order. */
+      function update() {
+        var top = 0;
+        var layer = 130;
+        document.querySelectorAll('[data-kiosk-sticky]').forEach(function (marker) {
+          var section = marker.closest('.shopify-section') || marker.parentElement;
+          if (!section) return;
+          if (!section.dataset.kioskStickyWatched) {
+            section.dataset.kioskStickyWatched = 'true';
+            if (observer) observer.observe(section);
+          }
+          section.style.position = 'sticky';
+          section.style.top = top + 'px';
+          section.style.zIndex = String(layer--);
+          top += section.offsetHeight;
+        });
+      }
+
+      window.KioskSticky = { update: update };
+      update();
+      document.addEventListener('DOMContentLoaded', update);
+      window.addEventListener('load', update);
+      // Theme editor: a section switched off, moved or removed.
+      ['shopify:section:load', 'shopify:section:unload', 'shopify:section:reorder'].forEach(function (type) {
+        document.addEventListener(type, function () {
+          document.querySelectorAll('[data-kiosk-sticky-watched]').forEach(function (section) {
+            if (!section.querySelector('[data-kiosk-sticky]')) {
+              section.style.position = section.style.top = section.style.zIndex = '';
+              delete section.dataset.kioskStickyWatched;
+            }
+          });
+          setTimeout(update, 0);
+        });
+      });
+    })();
+  </script>
+{%- endif -%}

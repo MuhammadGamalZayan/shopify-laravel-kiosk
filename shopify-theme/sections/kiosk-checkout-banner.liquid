@@ -1,10 +1,6 @@
 {%- comment -%}
   Kiosk checkout: banner with a "back to the menu" button, a title and a subtitle.
-
-  "Keep the banner at the top" makes the whole section sticky. "Also keep the section under
-  it at the top" does the same for the next section on the page (the Brand logo, say): it
-  stops right under the banner, at the banner's measured height, so it follows the banner
-  when its height changes.
+  "Keep this section at the top": see snippets/kiosk-sticky-section.liquid.
 {%- endcomment -%}
 {%- render 'kiosk-login-guard' -%}
 {{ 'kiosk-checkout.css' | asset_url | stylesheet_tag }}
@@ -28,31 +24,7 @@
   </div>
 </header>
 
-{%- if section.settings.sticky -%}
-  {%- assign banner_wrapper = '#shopify-section-' | append: section.id -%}
-  <style>
-    {{ banner_wrapper }} { position: sticky; top: 0; z-index: 121; }
-    {%- if section.settings.sticky_next %}
-      {{ banner_wrapper }} + .shopify-section { position: sticky; top: var(--kiosk-banner-height, 0px); z-index: 120; }
-      {{ banner_wrapper }} + .shopify-section > div:first-of-type { padding-bottom: {{ section.settings.next_space }}px !important; }
-    {%- endif %}
-  </style>
-  {%- if section.settings.sticky_next -%}
-    <script>
-      (function () {
-        var banner = document.getElementById({{ 'shopify-section-' | append: section.id | json }});
-        if (!banner || banner.dataset.kioskStickyWatched) return;
-        banner.dataset.kioskStickyWatched = 'true';
-        var measure = function () {
-          document.documentElement.style.setProperty('--kiosk-banner-height', banner.offsetHeight + 'px');
-        };
-        measure();
-        if (window.ResizeObserver) new ResizeObserver(measure).observe(banner);
-        window.addEventListener('load', measure);
-      })();
-    </script>
-  {%- endif -%}
-{%- endif -%}
+{%- render 'kiosk-sticky-section', enabled: section.settings.kiosk_sticky -%}
 
 {% schema %}
 {
@@ -67,10 +39,7 @@
     { "type": "text", "id": "back_label", "label": "Back button label (screen readers)", "default": "Back to the menu" },
     { "type": "color", "id": "background", "label": "Background", "default": "#B5743A" },
     { "type": "color", "id": "text_color", "label": "Text", "default": "#FFFFFF" },
-    { "type": "header", "content": "Keep at the top" },
-    { "type": "checkbox", "id": "sticky", "label": "Keep the banner at the top", "default": false, "info": "It stays in view while the page scrolls." },
-    { "type": "checkbox", "id": "sticky_next", "label": "Also keep the section under it at the top", "default": false, "info": "The next section on the page (the Brand logo, say) stays right under the banner. Needs the switch above." },
-    { "type": "range", "id": "next_space", "label": "Space under that section", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 30 }
+    { "type": "checkbox", "id": "kiosk_sticky", "label": "Keep this section at the top", "default": false, "info": "It stays in view while the page scrolls, under any other section kept at the top above it." }
   ],
   "enabled_on": { "templates": ["page"] },
   "presets": [{ "name": "Kiosk checkout: banner" }]
