@@ -1,6 +1,7 @@
 {%- comment -%}
-  Floating cart button: shown on every page except the kiosk checkout (/pages/checkouts)
-  and the order-placed page (/pages/order-success).
+  Floating cart button: shown on every page except the home page, the kiosk checkout
+  (/pages/checkouts), the order-placed page (/pages/order-success) and the menu
+  (/pages/product-categories). More pages: add their handles to hide_on_handles below.
   Tap → opens the theme's (Glozin) cart drawer by adding the class "open" to:
     .minicart.open_drawer.bls-image-js
     .minicart__wrapper.bls__drawer
@@ -21,9 +22,12 @@
   device asks for reduced motion, and when the button is hidden.
 {%- endcomment -%}
 {%- liquid
-  assign hide_on_handles = 'checkouts,order-success' | split: ','
+  assign hide_on_handles = 'checkouts,order-success,product-categories' | split: ','
   assign hidden_here = false
   if request.page_type == 'page' and hide_on_handles contains page.handle
+    assign hidden_here = true
+  endif
+  if request.page_type == 'index'
     assign hidden_here = true
   endif
 -%}

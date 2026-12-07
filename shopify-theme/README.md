@@ -21,7 +21,7 @@ API contract: [`../docs/kiosk-checkout-api.md`](../docs/kiosk-checkout-api.md).
 | `snippets/kiosk-payment-dialogs.liquid` | Processing / card machine / error dialogs |
 | `snippets/kiosk-sticky-section.liquid` | "Keep this section at the top" for any section (the banner, or a theme section such as Brand logo: add the render line and the checkbox to it); sticky sections stack in page order |
 | `snippets/kiosk-icon.liquid` | Inline icons |
-| `snippets/kiosk-floating-cart.liquid` | Floating cart button on every page except `/pages/checkouts` and `/pages/order-success`; opens the Glozin cart drawer; added items fly into it (product picture animation). Add `{% render 'kiosk-floating-cart' %}` before `</body>` in `layout/theme.liquid` |
+| `snippets/kiosk-floating-cart.liquid` | Floating cart button on every page except the home page, `/pages/checkouts`, `/pages/order-success` and `/pages/product-categories`; opens the Glozin cart drawer; added items fly into it (product picture animation). Add `{% render 'kiosk-floating-cart' %}` before `</body>` in `layout/theme.liquid` |
 | `snippets/kiosk-login-guard.liquid` | Rendered by every kiosk section; renders `kiosk-role-guard` |
 | `snippets/kiosk-role-guard.liquid` | Sends each account to its pages (see "Login and screens per account") |
 | `templates/page.kiosk-order-success.json` + `sections/kiosk-order-success.liquid` | Order placed: number, items, total, instruction, print, back to the menu |
@@ -141,6 +141,13 @@ typing fields always work, and ordinary customers are never affected. To add the
 Edit code → `config/settings_schema.json` → before the last `]`, add a comma after the last
 `}` and paste the contents of [`config/kiosk-settings-schema-group.json`](config/kiosk-settings-schema-group.json).
 Until then everything is on for the kiosk account.
+
+**Start over when nobody touches the screen (same group, off by default).** On the kiosk
+account, after the chosen seconds without a touch a warning with a countdown shows for the last
+few seconds; a touch closes it and the count starts again. At zero the cart is emptied, any
+coupon removed and the home page opens. Every page except home, login, cashier, history and
+kitchen (needs the `kiosk-role-guard` line in `layout/theme.liquid` to reach non-kiosk pages).
+It waits while a payment runs. If the group was pasted before this setting existed, paste it again to get it.
 
 The answer is remembered in the browser tab for 10 minutes, so pages don't wait for Laravel
 each time (a changed role applies after that, or after signing out and in). If Laravel can't

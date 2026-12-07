@@ -49,6 +49,51 @@
       "label": "Block zooming",
       "default": true,
       "info": "Pinch, double-tap and Ctrl + wheel or keys. Untick it to let the kiosk screens zoom. Ordinary customers can always zoom."
+    },
+    {
+      "type": "header",
+      "content": "Start over when nobody touches the screen"
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_idle_reset",
+      "label": "Start over after no touch",
+      "default": false,
+      "info": "Kiosk account, every page except home, login, cashier and kitchen. When nobody touches the screen for the time below, the cart is emptied, any coupon removed and the home page opens. Paused while a payment is in progress."
+    },
+    {
+      "type": "number",
+      "id": "kiosk_idle_seconds",
+      "label": "Seconds without a touch",
+      "default": 60,
+      "info": "For example 30 or 70. At least 10."
+    },
+    {
+      "type": "number",
+      "id": "kiosk_idle_warning_seconds",
+      "label": "Warning shown for the last (seconds)",
+      "default": 15,
+      "info": "A message with a countdown in the middle of the screen. A touch closes it and the count starts again."
+    },
+    {
+      "type": "text",
+      "id": "kiosk_idle_title",
+      "label": "Warning title",
+      "default": "Are you still there?"
+    },
+    {
+      "type": "text",
+      "id": "kiosk_idle_text",
+      "label": "Warning text",
+      "default": "Your order will be cancelled in [seconds] seconds. Touch the screen to continue.",
+      "info": "[seconds] is the countdown."
+    },
+    {
+      "type": "text",
+      "id": "kiosk_idle_button",
+      "label": "Warning button",
+      "default": "Continue shopping",
+      "info": "Closes the warning, like a touch anywhere on the screen."
     }
   ]
 }

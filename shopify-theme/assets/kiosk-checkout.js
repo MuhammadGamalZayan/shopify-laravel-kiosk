@@ -1181,6 +1181,8 @@
     /* ---------- Dialogs ---------- */
 
     openDialog(name) {
+      // While an order is being placed or paid, the "start over" timer (kiosk-role-guard) waits.
+      document.documentElement.toggleAttribute('data-kiosk-hold', name === 'processing' || name === 'terminal');
       Object.entries(this.dialogs).forEach(([key, dialog]) => {
         if (!dialog) return;
         if (key === name) {
@@ -1192,6 +1194,7 @@
     }
 
     closeDialogs() {
+      document.documentElement.removeAttribute('data-kiosk-hold');
       Object.values(this.dialogs).forEach((dialog) => dialog?.open && dialog.close());
     }
 

@@ -26,6 +26,14 @@
   long-press / right-click menu, dragging pictures and zooming (pinch, double-tap,
   Ctrl + wheel or keys). Typing fields always work. Without that settings group everything
   is on for the kiosk account.
+
+  Start over (same settings group, off by default; kiosk account only): when nobody touches
+  the screen for the chosen seconds, a warning with a countdown shows for the last few
+  seconds; a touch closes it and the count starts again. At zero the cart is emptied, any
+  coupon removed (cart and kiosk page) and the home page opens. It runs on every page except
+  the home, login, cashier, history and kitchen pages. An empty cart has nothing to cancel:
+  no warning, just back to the home page. Paused while a payment runs (kiosk-checkout.js
+  sets data-kiosk-hold on <html>), so a paid order is never left half-way.
 {%- endcomment -%}
 {%- unless request.design_mode -%}
   {%- liquid
@@ -71,6 +79,15 @@
     if settings.kiosk_block_zoom == false
       assign touch_zoom = false
     endif
+
+    assign idle_seconds = 0
+    if settings.kiosk_idle_reset
+      assign idle_seconds = settings.kiosk_idle_seconds | default: 60 | at_least: 10
+    endif
+    assign idle_warning = settings.kiosk_idle_warning_seconds | default: 15 | at_least: 0 | at_most: idle_seconds
+    assign idle_title = settings.kiosk_idle_title | default: 'Are you still there?'
+    assign idle_button = settings.kiosk_idle_button | default: 'Continue shopping'
+    assign idle_text = settings.kiosk_idle_text | default: 'Your order will be cancelled in [seconds] seconds. Touch the screen to continue.'
   -%}
   <style>
     html.kiosk-guard-wait body { visibility: hidden !important; }
@@ -82,6 +99,23 @@
     html.kiosk-touch-menu body, html.kiosk-touch-menu body * { -webkit-touch-callout: none; }
     html.kiosk-touch-drag img, html.kiosk-touch-drag a { -webkit-user-drag: none; }
     html.kiosk-touch-zoom, html.kiosk-touch-zoom body { touch-action: pan-x pan-y; }
+    .kiosk-idle {
+      position: fixed; inset: 0; z-index: 2147483000;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: rgba(20, 12, 6, .55);
+    }
+    .kiosk-idle[hidden] { display: none; }
+    .kiosk-idle__box {
+      max-width: 560px; width: 100%; box-sizing: border-box; padding: 40px 32px; border-radius: 24px;
+      background: #fff; color: #2b1a0e; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+    }
+    .kiosk-idle__count { display: block; margin: 0 auto 16px; font-size: 72px; font-weight: 700; line-height: 1; }
+    .kiosk-idle__title { margin: 0 0 12px; font-size: 32px; font-weight: 700; }
+    .kiosk-idle__text { margin: 0; font-size: 22px; line-height: 1.4; }
+    .kiosk-idle__button {
+      margin-top: 28px; min-width: 260px; min-height: 64px; padding: 16px 32px; border: 0; border-radius: 999px;
+      background: #2b1a0e; color: #fff; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer;
+    }
     html.kiosk-touch input, html.kiosk-touch textarea, html.kiosk-touch [contenteditable="true"] {
       -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
     }
@@ -107,6 +141,13 @@
           menu: {{ touch_menu | json }},
           drag: {{ touch_drag | json }},
           zoom: {{ touch_zoom | json }}
+        },
+        idle: {
+          seconds: {{ idle_seconds | json }},
+          warning: {{ idle_warning | json }},
+          title: {{ idle_title | json }},
+          text: {{ idle_text | json }},
+          button: {{ idle_button | json }}
         }
       };
       var CACHE_PREFIX = 'kiosk-role:';
@@ -219,6 +260,128 @@
           if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '_', '0'].indexOf(event.key) !== -1) stop(event);
         }, true);
       }
+      /**
+       * Start over when nobody touches the kiosk screen (Theme settings → Kiosk screens).
+       * Any touch, click, key or wheel restarts the count; the warning is a full-screen
+       * layer, so the touch that closes it doesn't press anything under it.
+       */
+      function idleReset() {
+        var idle = config.idle;
+        if (!idle.seconds || window.__kioskIdle) return;
+        var excluded = [config.home, config.login, config.cashier, config.cashierHistory, config.kitchen].map(clean);
+        if (excluded.indexOf(here) !== -1) return;
+        window.__kioskIdle = true;
+
+        var shopRoot = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+        var quietMs = (idle.seconds - idle.warning) * 1000;
+        var timer = null;
+        var ticker = null;
+        var layer = null;
+        var countEl = null;
+        var textEl = null;
+        var resetting = false;
+
+        function held() {
+          return root.hasAttribute('data-kiosk-hold');
+        }
+        function cartRequest(path, body) {
+          return fetch(shopRoot + path, {
+            method: body ? 'POST' : 'GET',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+          }).then(function (response) { return response.ok ? response.json() : null; });
+        }
+        function hasOrder(cart) {
+          if (!cart) return true; // unknown: better to reset
+          if (cart.item_count > 0) return true;
+          var codes = (cart.discount_codes || []).filter(function (entry) { return entry && entry.code; });
+          return codes.length > 0;
+        }
+        function buildLayer() {
+          layer = document.createElement('div');
+          layer.className = 'kiosk-idle';
+          layer.hidden = true;
+          layer.setAttribute('role', 'alertdialog');
+          layer.setAttribute('aria-live', 'assertive');
+          var box = document.createElement('div');
+          box.className = 'kiosk-idle__box';
+          countEl = document.createElement('span');
+          countEl.className = 'kiosk-idle__count';
+          var title = document.createElement('p');
+          title.className = 'kiosk-idle__title';
+          title.textContent = idle.title;
+          textEl = document.createElement('p');
+          textEl.className = 'kiosk-idle__text';
+          box.appendChild(countEl);
+          box.appendChild(title);
+          box.appendChild(textEl);
+          // Any touch already closes the warning; the button just makes that obvious.
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'kiosk-idle__button';
+          button.textContent = idle.button;
+          button.addEventListener('click', restart);
+          box.appendChild(button);
+          layer.appendChild(box);
+          document.body.appendChild(layer);
+        }
+        function showCount(left) {
+          countEl.textContent = String(left);
+          textEl.textContent = String(idle.text).split('[seconds]').join(String(left));
+        }
+        function hideLayer() {
+          clearInterval(ticker);
+          ticker = null;
+          if (layer) layer.hidden = true;
+        }
+        function restart() {
+          if (resetting) return;
+          clearTimeout(timer);
+          hideLayer();
+          timer = setTimeout(warn, Math.max(quietMs, 0));
+        }
+        function startOver() {
+          resetting = true;
+          hideLayer();
+          try { window.sessionStorage.removeItem('kiosk-coupon'); } catch (error) {}
+          cartRequest('cart/clear.js', {})
+            .then(function () { return cartRequest('cart/update.js', { discount: '' }); })
+            .catch(function () {})
+            .then(function () { window.location.replace(config.home); });
+        }
+        function warn() {
+          if (held()) return restart();
+          cartRequest('cart.js').catch(function () { return null; }).then(function (cart) {
+            if (resetting || ticker) return;
+            if (held()) return restart();
+            // Nothing to cancel, or no warning wanted: straight back to the home page.
+            if (!hasOrder(cart) || idle.warning <= 0) return startOver();
+            if (!layer) buildLayer();
+            var left = idle.warning;
+            showCount(left);
+            layer.hidden = false;
+            ticker = setInterval(function () {
+              if (held()) return restart();
+              left -= 1;
+              if (left <= 0) return startOver();
+              showCount(left);
+            }, 1000);
+          });
+        }
+
+        ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (type) {
+          document.addEventListener(type, restart, { capture: true, passive: true });
+        });
+        // Back from another app or tab: count from now.
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) restart();
+        });
+
+        if (document.body) restart();
+        else document.addEventListener('DOMContentLoaded', restart);
+      }
+
       /** Tells the login page what happened: { signedIn, role } (role: kiosk|cashier|kitchen|none|error). */
       function announce(state) {
         window.KioskRole = state;
@@ -265,6 +428,7 @@
         announce({ signedIn: true, role: role });
         touchMode(role);
         if (role === 'kiosk') {
+          idleReset();
           var staffOnly = [clean(config.cashier), clean(config.cashierHistory), clean(config.kitchen), clean(config.login)];
           return staffOnly.indexOf(here) === -1 ? reveal() : go(config.home);
         }
