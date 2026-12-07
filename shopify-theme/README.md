@@ -135,7 +135,7 @@ signed-in customer is (`/apps/kiosk/session` → `role`). No user or password is
 
 **Touch-screen behaviour (Theme settings → Kiosk screens).** On the chosen accounts (kiosk
 by default) every page can hide its scrollbars (pages still scroll) and block text selection,
-the long-press / right-click menu and dragging pictures; each part has its own checkbox,
+the long-press / right-click menu, dragging pictures and zooming; each part has its own checkbox,
 typing fields always work, and ordinary customers are never affected. To add the group:
 Edit code → `config/settings_schema.json` → before the last `]`, add a comma after the last
 `}` and paste the contents of [`config/kiosk-settings-schema-group.json`](config/kiosk-settings-schema-group.json).

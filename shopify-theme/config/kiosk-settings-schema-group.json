@@ -42,6 +42,13 @@
       "id": "kiosk_block_image_drag",
       "label": "Block dragging and saving images",
       "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "kiosk_block_zoom",
+      "label": "Block zooming",
+      "default": true,
+      "info": "Pinch, double-tap and Ctrl + wheel or keys. Untick it to let the kiosk screens zoom. Ordinary customers can always zoom."
     }
   ]
 }

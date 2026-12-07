@@ -23,8 +23,9 @@
   Touch-screen behaviour (Theme settings → "Kiosk screens"; the group is in
   config/kiosk-settings-schema-group.json): on the chosen accounts (kiosk by default) every
   page can hide its scrollbars (pages still scroll) and block text selection, the
-  long-press / right-click menu and dragging pictures. Typing fields always work. Without
-  that settings group everything is on for the kiosk account.
+  long-press / right-click menu, dragging pictures and zooming (pinch, double-tap,
+  Ctrl + wheel or keys). Typing fields always work. Without that settings group everything
+  is on for the kiosk account.
 {%- endcomment -%}
 {%- unless request.design_mode -%}
   {%- liquid
@@ -66,6 +67,10 @@
     if settings.kiosk_block_image_drag == false
       assign touch_drag = false
     endif
+    assign touch_zoom = true
+    if settings.kiosk_block_zoom == false
+      assign touch_zoom = false
+    endif
   -%}
   <style>
     html.kiosk-guard-wait body { visibility: hidden !important; }
@@ -76,6 +81,7 @@
     }
     html.kiosk-touch-menu body, html.kiosk-touch-menu body * { -webkit-touch-callout: none; }
     html.kiosk-touch-drag img, html.kiosk-touch-drag a { -webkit-user-drag: none; }
+    html.kiosk-touch-zoom, html.kiosk-touch-zoom body { touch-action: pan-x pan-y; }
     html.kiosk-touch input, html.kiosk-touch textarea, html.kiosk-touch [contenteditable="true"] {
       -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
     }
@@ -99,7 +105,8 @@
           scrollbars: {{ touch_scrollbars | json }},
           selection: {{ touch_selection | json }},
           menu: {{ touch_menu | json }},
-          drag: {{ touch_drag | json }}
+          drag: {{ touch_drag | json }},
+          zoom: {{ touch_zoom | json }}
         }
       };
       var CACHE_PREFIX = 'kiosk-role:';
@@ -149,7 +156,7 @@
 
       /**
        * Touch-screen behaviour for the accounts chosen in Theme settings → Kiosk screens:
-       * each part (scrollbars, selection, menu, dragging) can be switched off there.
+       * each part (scrollbars, selection, menu, dragging, zoom) can be switched off there.
        */
       function touchMode(role) {
         var touch = config.touch;
@@ -176,6 +183,41 @@
           root.classList.add('kiosk-touch-drag');
           block('dragstart');
         }
+        if (touch.zoom) blockZoom();
+      }
+
+      /**
+       * No zooming: the viewport tag (phones and tablets), touch-action (double-tap and
+       * pinch on touch screens), two-finger moves, Safari's gestures, and Ctrl + wheel /
+       * Ctrl + plus, minus or 0 (trackpads and keyboards).
+       */
+      function blockZoom() {
+        root.classList.add('kiosk-touch-zoom');
+        var viewport = document.querySelector('meta[name="viewport"]');
+        if (!viewport) {
+          viewport = document.createElement('meta');
+          viewport.name = 'viewport';
+          viewport.content = 'width=device-width, initial-scale=1';
+          document.head.appendChild(viewport);
+        }
+        var parts = String(viewport.content || '').split(',').map(function (part) { return part.trim(); })
+          .filter(function (part) { return part && !/^(maximum-scale|minimum-scale|user-scalable)\s*=/i.test(part); });
+        viewport.content = parts.concat(['maximum-scale=1', 'user-scalable=no']).join(', ');
+
+        var stop = function (event) { if (event.cancelable) event.preventDefault(); };
+        var options = { capture: true, passive: false };
+        document.addEventListener('touchmove', function (event) {
+          if (event.touches && event.touches.length > 1) stop(event);
+        }, options);
+        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+          document.addEventListener(type, stop, options);
+        });
+        window.addEventListener('wheel', function (event) {
+          if (event.ctrlKey) stop(event);
+        }, options);
+        window.addEventListener('keydown', function (event) {
+          if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '_', '0'].indexOf(event.key) !== -1) stop(event);
+        }, true);
       }
       /** Tells the login page what happened: { signedIn, role } (role: kiosk|cashier|kitchen|none|error). */
       function announce(state) {
