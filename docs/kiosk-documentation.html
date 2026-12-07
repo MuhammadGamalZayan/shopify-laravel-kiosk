@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شرح مشروع الكيوسك: Shopify × Laravel</title>
+<style>
+  :root {
+    --brand: #B5743A; --brand-soft: #F6ECE2; --ink: #1f1d1a; --muted: #6b665f;
+    --line: #e6e1da; --bg: #faf8f5; --card: #ffffff; --code-bg: #1f2328; --code-ink: #e6edf3;
+    --ok: #2f7a3b; --ok-soft: #e7f3e8; --warn: #9a6200; --warn-soft: #fdf3dc; --bad: #a3302d; --bad-soft: #fbe9e8;
+    --info: #1d5fa8; --info-soft: #e7f0fb;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.85 "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--card); border-inline-end: 1px solid var(--line); padding: 24px 18px; }
+  nav h2 { font-size: 15px; margin: 0 0 12px; color: var(--brand); }
+  nav ol { margin: 0; padding-inline-start: 20px; font-size: 14px; line-height: 1.9; }
+  nav a { color: var(--ink); text-decoration: none; }
+  nav a:hover { color: var(--brand); }
+  main { padding: 40px clamp(20px, 4vw, 64px) 80px; max-width: 1100px; }
+  header.hero { background: var(--brand); color: #fff; border-radius: 18px; padding: 32px 36px; margin-bottom: 36px; }
+  header.hero h1 { margin: 0 0 8px; font-size: 30px; }
+  header.hero p { margin: 0; opacity: .92; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px 32px; margin-bottom: 28px; }
+  h2 { font-size: 24px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--brand-soft); }
+  h2 .num { display: inline-block; min-width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; background: var(--brand); color: #fff; font-size: 17px; margin-inline-end: 10px; }
+  h3 { font-size: 19px; margin: 26px 0 10px; color: var(--brand); }
+  h4 { font-size: 16px; margin: 18px 0 6px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-inline-start: 24px; }
+  li { margin-bottom: 4px; }
+  code { direction: ltr; unicode-bidi: embed; font: 13.5px/1.5 Consolas, "Cascadia Code", monospace; background: #f1ede7; border-radius: 5px; padding: 1px 6px; color: #7a3e12; }
+  pre { direction: ltr; text-align: left; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.65 Consolas, "Cascadia Code", monospace; margin: 10px 0 16px; }
+  pre code { background: none; color: inherit; padding: 0; }
+  pre .c { color: #8b949e; } pre .k { color: #ff7b72; } pre .s { color: #a5d6ff; } pre .f { color: #d2a8ff; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: start; vertical-align: top; }
+  th { background: var(--brand-soft); font-weight: 600; }
+  tr:nth-child(even) td { background: #fcfbf9; }
+  .note, .warn, .ok, .bad, .info { border-radius: 12px; padding: 14px 18px; margin: 12px 0 16px; border-inline-start: 5px solid; }
+  .note { background: var(--brand-soft); border-color: var(--brand); }
+  .warn { background: var(--warn-soft); border-color: var(--warn); }
+  .ok { background: var(--ok-soft); border-color: var(--ok); }
+  .bad { background: var(--bad-soft); border-color: var(--bad); }
+  .info { background: var(--info-soft); border-color: var(--info); }
+  .note b:first-child, .warn b:first-child, .ok b:first-child, .bad b:first-child, .info b:first-child { display: block; margin-bottom: 4px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 14px 0 18px; }
+  .flow .step { flex: 1 1 150px; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; position: relative; }
+  .flow .step b { display: block; color: var(--brand); margin-bottom: 4px; font-size: 14.5px; }
+  .flow .arrow { align-self: center; color: var(--brand); font-size: 22px; flex: 0 0 auto; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 12px 0 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #fffdfa; }
+  .card h4 { margin-top: 0; color: var(--brand); }
+  .tag { display: inline-block; font-size: 12.5px; padding: 1px 10px; border-radius: 999px; background: var(--brand-soft); color: #7a3e12; margin-inline-end: 4px; direction: ltr; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); border: 0; padding: 1px 10px; margin: 0; }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); border: 0; padding: 1px 10px; margin: 0; }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); border: 0; padding: 1px 10px; margin: 0; }
+  .ltr { direction: ltr; unicode-bidi: embed; }
+  .timeline { position: relative; margin: 12px 0 18px; padding-inline-start: 28px; }
+  .timeline::before { content: ""; position: absolute; inset-inline-start: 9px; top: 6px; bottom: 6px; width: 3px; background: var(--brand-soft); border-radius: 3px; }
+  .timeline .t { position: relative; margin-bottom: 14px; }
+  .timeline .t::before { content: ""; position: absolute; inset-inline-start: -25px; top: 8px; width: 13px; height: 13px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--brand); }
+  .timeline .t b { color: var(--brand); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 30px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav { position: static; height: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); } }
+  @media print { nav { display: none; } .layout { grid-template-columns: 1fr; } section { break-inside: avoid-page; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="المحتويات">
+  <h2>المحتويات</h2>
+  <ol>
+    <li><a href="#overview">المشروع في سطور</a></li>
+    <li><a href="#parts">الجزئين وإزاي بيتكلموا</a></li>
+    <li><a href="#security">الأمان: مين يدخل ومين لأ</a></li>
+    <li><a href="#rate">حدود الطلبات (Rate limits)</a></li>
+    <li><a href="#pricing">الأسعار والمخزون</a></li>
+    <li><a href="#coupons">الكوبونات والخصومات</a></li>
+    <li><a href="#statuses">حالات الطلب</a></li>
+    <li><a href="#cash">الدفع كاش</a></li>
+    <li><a href="#card">الدفع بالكارت (مكنة Paymob)</a></li>
+    <li><a href="#held">الطلب "المحجوز عند الكاشير"</a></li>
+    <li><a href="#cashier">شاشة الكاشير</a></li>
+    <li><a href="#kitchen">شاشة المطبخ</a></li>
+    <li><a href="#sms">رسايل الـ SMS</a></li>
+    <li><a href="#cron">الـ Cron و kiosk:retry</a></li>
+    <li><a href="#db">قاعدة البيانات</a></li>
+    <li><a href="#env">ملف .env والإعدادات</a></li>
+    <li><a href="#theme">ملفات الثيم</a></li>
+    <li><a href="#guard">حارس الصفحات (Role guard)</a></li>
+    <li><a href="#touch">إعدادات شاشة اللمس</a></li>
+    <li><a href="#menu">صفحة المنيو والـ Pop-up</a></li>
+    <li><a href="#sticky">تثبيت السكشنات فوق</a></li>
+    <li><a href="#receipt">صفحة النجاح والطابعة</a></li>
+    <li><a href="#tests">الاختبارات و GitHub</a></li>
+    <li><a href="#deploy">الرفع على السيرفر</a></li>
+    <li><a href="#changes">سجل التعديلات الأخيرة</a></li>
+    <li><a href="#map">خريطة الملفات</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>شرح مشروع الكيوسك: Shopify × Laravel</h1>
+  <p>كل اللي اتعمل في الكود، جزء جزء ونقطة نقطة: إزاي الطلب بيمشي من شاشة الكيوسك لحد المطبخ، وإيه اللي بيحمي الفلوس، وكل إعداد في Customize معناه إيه.</p>
+</header>
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span class="num">1</span>المشروع في سطور</h2>
+  <p>المشروع <b>كيوسك طلب ذاتي</b> لمحل على Shopify. العميل بيختار طلبه على شاشة لمس، ويدفع يا إما <b>كاش عند الكاشير</b> يا إما <b>بالكارت على مكنة Paymob</b>، وبيطلعله إيصال 80mm. بعد كده شاشة الكاشير وشاشة المطبخ بيكمّلوا الطلب، وكل طلب بيتسجّل في Shopify كأوردر عادي.</p>
+  <div class="note"><b>القاعدة الأساسية في المشروع كله</b>المتصفح (شاشة الكيوسك) ملوش أي سلطة: مفيهوش مفتاح، ولا سعر يقدر يغيّره، ولا طريقة يعمل بيها أوردر بنفسه. Shopify بيوقّع كل طلب، و Laravel هو اللي بيقرر كل حاجة.</div>
+  <div class="grid2">
+    <div class="card"><h4>إيه اللي الكيوسك بيعمله</h4><ul><li>يعرض المنيو (الكولكشنز والمنتجات).</li><li>يجمّع السلة، والاسم، ورقم الموبايل، وطريقة الدفع.</li><li>يبعتهم لـ Laravel ويستنى النتيجة.</li><li>يطبع الإيصال.</li></ul></div>
+    <div class="card"><h4>إيه اللي Laravel بيعمله</h4><ul><li>يتأكد إن الطلب جاي من Shopify فعلًا، ومن حساب كيوسك متسجّل.</li><li>يجيب الأسعار والمخزون من Shopify نفسه.</li><li>يكلّم مكنة الكارت (Paymob).</li><li>يعمل الأوردر في Shopify، ويبعت SMS.</li><li>يدير شاشتي الكاشير والمطبخ.</li></ul></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="parts">
+  <h2><span class="num">2</span>الجزئين وإزاي بيتكلموا</h2>
+  <p>الريبو واحد (<span class="ltr">shopify-laravel-kiosk</span>)، وفيه جزئين:</p>
+  <table>
+    <tr><th>الجزء</th><th>مكانه في الريبو</th><th>بيشتغل فين</th><th>بيعمل إيه</th></tr>
+    <tr><td><b>Laravel API</b></td><td><code>app/</code> <code>routes/</code> <code>config/</code>…</td><td>السيرفر (استضافة مشتركة، PHP 8.3)</td><td>الأسعار، المخزون، الكوبونات، الأوردرات، المكنة، SMS، الأدوار، الكاشير والمطبخ</td></tr>
+    <tr><td><b>ملفات الثيم</b></td><td><code>shopify-theme/</code></td><td>ثيم Glozin في Shopify (ملفات <code>kiosk-*</code> بس)</td><td>الشاشات: المنيو، الشيك أوت، صفحة النجاح والإيصال، الدخول، الكاشير، المطبخ</td></tr>
+  </table>
+
+  <h3>نقطة الالتقاء: App Proxy</h3>
+  <p>الثيم عمره ما بيكلّم سيرفر Laravel مباشرة. بيكلّم <b>دومين المحل نفسه</b> على المسار <code>/apps/kiosk/...</code>، و Shopify بيحوّل الطلب لـ Laravel على <code>/api/kiosk/v1/...</code>، وبيزوّد عليه:</p>
+  <ul>
+    <li><code>shop</code>: دومين المحل (<span class="ltr">xxx.myshopify.com</span>).</li>
+    <li><code>timestamp</code>: وقت الطلب.</li>
+    <li><code>logged_in_customer_id</code>: رقم حساب العميل اللي عامل تسجيل دخول (حساب الكيوسك أو الكاشير أو المطبخ).</li>
+    <li><code>signature</code>: توقيع HMAC بالـ Client secret بتاع الأبلكيشن.</li>
+  </ul>
+  <div class="flow">
+    <div class="step"><b>شاشة الكيوسك</b>POST /apps/kiosk/checkouts</div><div class="arrow">←</div>
+    <div class="step"><b>Shopify App Proxy</b>بيزوّد shop + timestamp + customer id + signature</div><div class="arrow">←</div>
+    <div class="step"><b>Laravel</b>بيتأكد من التوقيع، وبعدين ينفّذ</div><div class="arrow">←</div>
+    <div class="step"><b>Shopify Admin / Paymob</b>الأوردر والدفع</div>
+  </div>
+  <div class="ok"><b>ليه الطريقة دي آمنة؟</b>الثيم مفيهوش عنوان السيرفر، ولا أي مفتاح، ولا أي سر. حتى لو حد فتح الكود بتاع الصفحة، مش هيلاقي حاجة يستخدمها. وكمان Shopify بيشيل الكوكيز في الاتجاهين، ومش محتاجين CORS لأن الطلب على نفس الدومين.</div>
+
+  <h3>كل الـ Routes في Laravel</h3>
+  <p>كلها في <code>routes/api.php</code> تحت <code>kiosk/v1</code>، وكلها بتعدّي على <code>VerifyShopifyAppProxy</code> والـ rate limiter:</p>
+  <table>
+    <tr><th>المسار</th><th>مين يستخدمه</th><th>بيعمل إيه</th></tr>
+    <tr><td><code>GET session</code></td><td>أي حساب</td><td>يقول للصفحة الحساب ده دوره إيه (kiosk / cashier / kitchen)</td></tr>
+    <tr><td><code>POST checkouts/quote</code></td><td>kiosk</td><td>يحسب السعر والخصومات من غير ما يسجّل حاجة</td></tr>
+    <tr><td><code>POST checkouts</code></td><td>kiosk</td><td>يبدأ الطلب (كاش أو كارت)</td></tr>
+    <tr><td><code>GET checkouts/{id}</code></td><td>kiosk</td><td>حالة الطلب (الصفحة بتسأل كل 3 ثواني وقت الدفع بالكارت)</td></tr>
+    <tr><td><code>GET cashier/orders</code></td><td>cashier</td><td>الطلبات اللي مستنية الكاشير</td></tr>
+    <tr><td><code>POST cashier/orders/{id}/paid</code> · <code>return</code> · <code>cancel</code></td><td>cashier</td><td>استلم الكاش / رجّعه للمطبخ / إلغاء أو استرجاع</td></tr>
+    <tr><td><code>GET cashier/history</code></td><td>cashier</td><td>سجل الطلبات المقفولة</td></tr>
+    <tr><td><code>GET kitchen/orders</code></td><td>kitchen</td><td>طلبات لوحة المطبخ</td></tr>
+    <tr><td><code>POST kitchen/orders/{id}/status</code> · <code>send-to-cashier</code></td><td>kitchen</td><td>تحريك الطلب بين الأعمدة / إرجاعه للكاشير</td></tr>
+  </table>
+  <p>أي مسار تاني غير دول بيرجع JSON 404. السيرفر ملوش أي واجهة تانية: مفيش sessions، ولا كوكيز، ولا ملفات.</p>
+</section>
+
+<!-- 3 -->
+<section id="security">
+  <h2><span class="num">3</span>الأمان: مين يدخل ومين لأ</h2>
+  <p>الملف: <code>app/Http/Middleware/VerifyShopifyAppProxy.php</code>. ده الباب الوحيد للسيرفر، وكل طلب بيعدّي على الفحوصات دي <b>بالترتيب</b>، ولو فحص واحد وقع بيترفض:</p>
+  <table>
+    <tr><th>#</th><th>الفحص</th><th>لو وقع</th><th>الشرح</th></tr>
+    <tr><td>1</td><td>حد الـ IP للمحاولات الغلط</td><td><span class="tag bad">429</span></td><td>لو العنوان ده عمل محاولات توقيع غلط كتير (60 في الدقيقة)، بيتقفل شوية. <a href="#rate">التفاصيل في الجزء 4</a></td></tr>
+    <tr><td>2</td><td>التوقيع (Signature)</td><td><span class="tag bad">401</span></td><td>بيحسب HMAC-SHA256 بنفس طريقة Shopify ويقارنه بالتوقيع المبعوت</td></tr>
+    <tr><td>3</td><td>المحل (shop)</td><td><span class="tag bad">401</span></td><td>لازم يكون نفس الدومين اللي في <code>SHOPIFY_SHOP_DOMAIN</code></td></tr>
+    <tr><td>4</td><td>الوقت (timestamp)</td><td><span class="tag bad">401</span></td><td>لازم يكون في حدود ±5 دقايق من ساعة السيرفر، عشان لو حد مسك لينك متوقّع ميقدرش يستخدمه بعدين</td></tr>
+    <tr><td>5</td><td>عامل تسجيل دخول؟</td><td><span class="tag bad">403</span></td><td><code>logged_in_customer_id</code> لازم يكون موجود ويكون رقم</td></tr>
+    <tr><td>6</td><td>حساب متسجّل ومفعّل؟</td><td><span class="tag bad">403</span></td><td>لازم يكون في جدول <code>kiosks</code> و <code>is_active</code></td></tr>
+    <tr><td>7</td><td>الدور (Role)</td><td><span class="tag bad">403</span></td><td><code>EnsureKioskRole</code>: الكيوسك يستخدم مسارات الطلبات بس، والكاشير مسارات الكاشير بس، والمطبخ مسارات المطبخ بس</td></tr>
+    <tr><td>8</td><td>الملكية</td><td><span class="tag bad">404</span></td><td>الكيوسك يشوف طلباته هو بس، والكاشير والمطبخ يشوفوا طلبات الفرع بتاعهم بس</td></tr>
+  </table>
+
+  <h3>إزاي التوقيع بيتحسب (AppProxySignature.php)</h3>
+  <p>قاعدة Shopify: خُد كل باراميترات الـ query ماعدا <code>signature</code>، وفك الـ URL encoding، ولو مفتاح متكرر اجمع قيمه بـ <code>,</code>، واعمل <code>key=value</code>، ورتّبهم، ولزّقهم في بعض من غير فواصل. الـ HMAC بتاع الناتج لازم يساوي التوقيع.</p>
+<pre><code><span class="k">foreach</span> ($parameters <span class="k">as</span> $key => $values) {
+    $pairs[] = $key.<span class="s">'='</span>.<span class="f">implode</span>(<span class="s">','</span>, $values);
+}
+<span class="f">sort</span>($pairs, SORT_STRING);
+$expected = <span class="f">hash_hmac</span>(<span class="s">'sha256'</span>, <span class="f">implode</span>(<span class="s">''</span>, $pairs), $this->secret);
+<span class="k">return</span> <span class="f">hash_equals</span>($expected, <span class="f">strtolower</span>($signature));</code></pre>
+  <ul>
+    <li><b>ليه بنقرا الـ query string الخام بإيدينا؟</b> PHP لو قرأها لوحده بيحتفظ بآخر قيمة بس لو المفتاح متكرر، وبيحوّل <code>a.b</code> لـ <code>a_b</code>، وده يغيّر الرسالة الموقّعة.</li>
+    <li><b>ليه <code>hash_equals</code>؟</b> عشان المقارنة تاخد نفس الوقت دايمًا، فمحدش يقدر يخمّن التوقيع حرف حرف من سرعة الرد.</li>
+    <li><b>الرسالة اللي بترجع للمتصفح عامة</b> ("Unauthorized")، والسبب الحقيقي بيتكتب في اللوج بس.</li>
+  </ul>
+  <div class="info"><b>الـ Body مش جوه التوقيع</b>التوقيع بيغطي الـ query بس، مش محتوى الطلب. بس ده مش مشكلة، لأن المتصفح عمره ما بيشوف التوقيع، و Laravel مش بيثق في أي حاجة في الـ body غير لما يتأكد منها: الأسعار والمخزون بيجيبهم من Shopify، والمكنة بيعرفها من حساب الكيوسك.</div>
+</section>
+
+<!-- 4 -->
+<section id="rate">
+  <h2><span class="num">4</span>حدود الطلبات (Rate limits)</h2>
+  <p>كان فيه مشكلة اتحلّت هنا. <b>كل الشاشات بتوصل للسيرفر من سيرفرات Shopify</b>، يعني عنوان IP مشترك. لو عدّينا كل الطلبات على الـ IP، كيوسكين أو تلاتة شغالين مع بعض (كل واحد بيسأل كل 3 ثواني وقت الدفع) ممكن يقفلوا الكل، وأي حد برّه كمان ممكن يقفل المحل كله.</p>
+  <table>
+    <tr><th>الحد</th><th>القيمة</th><th>بيعدّ إيه</th></tr>
+    <tr><td><code>per_ip</code></td><td>60 / دقيقة</td><td><b>المحاولات الغلط بس</b>: توقيع غلط، محل غلط، وقت قديم. الطلبات الصح مش بتتعد هنا خالص</td></tr>
+    <tr><td><code>per_kiosk</code></td><td>60 / دقيقة</td><td>لكل حساب لوحده (كيوسك أو كاشير أو مطبخ)، ومفتاحه رقم الحساب</td></tr>
+    <tr><td><code>checkouts_per_kiosk</code></td><td>10 / دقيقة</td><td>عدد الطلبات الجديدة اللي كيوسك واحد يقدر يبدأها</td></tr>
+    <tr><td>محاولات الكوبون الغلط</td><td>10 / دقيقة</td><td>لكل كيوسك، عشان محدش يخمّن أكواد</td></tr>
+  </table>
+  <div class="ok"><b>النتيجة</b>تقدر تشغّل كيوسكات كتير على نفس الموقع، وكل واحد له حده لوحده، ومحدش يقدر يقفل التاني.</div>
+</section>
+
+<!-- 5 -->
+<section id="pricing">
+  <h2><span class="num">5</span>الأسعار والمخزون</h2>
+  <ul>
+    <li><b>كل الفلوس أرقام صحيحة بالقرش:</b> 485.00 جنيه = <code>48500</code>. مفيش كسور عشرية، فمفيش أخطاء تقريب.</li>
+    <li><b>Laravel بيتجاهل أي سعر جاي من المتصفح.</b> بيجيب كل Variant من Shopify (<code>CartPricer.php</code>)، ويتأكد إن:
+      <ul><li>المنتج موجود و <code>ACTIVE</code> ومتاح للبيع،</li><li>المخزون يكفي (لو المخزون متتبّع وسياسته <code>DENY</code>).</li></ul></li>
+    <li>الصفحة بتبعت <code>expected_total</code> (الإجمالي اللي العميل شايفه). لو مختلف عن حسبة Shopify، بيرجع <span class="tag bad">409 price_changed</span> ومفيش حاجة بتتسجّل، والصفحة بتعرض السعر الجديد.</li>
+    <li><b>حدود الطلب الواحد:</b> 30 سطر، و50 قطعة في السطر، و100 قطعة في الطلب كله.</li>
+    <li><b>الضريبة:</b> <code>KIOSK_VAT_RATE</code> نسبة <b>داخلة في السعر</b>، وبتتكتب سطر ضريبة على أوردر Shopify (0 = مفيش سطر ضريبة).</li>
+    <li><b>الطعمات والأحجام</b> = Variants عادية في Shopify، فـ <code>variant_id</code> بيقول كل حاجة.</li>
+  </ul>
+</section>
+
+<!-- 6 -->
+<section id="coupons">
+  <h2><span class="num">6</span>الكوبونات والخصومات</h2>
+  <p><b>Shopify هو اللي بيقرر كل خصم.</b> Laravel بيعمل <b>Storefront API cart</b> على السيرفر بالسلة والكود، ويقرا رد Shopify (<code>DiscountPricer.php</code>). فبيشتغل بالظبط زي الموقع أونلاين:</p>
+  <ul>
+    <li>أكواد الخصم (مبلغ، نسبة، Buy X get Y)،</li>
+    <li>الخصومات الأوتوماتيك،</li>
+    <li>أبلكيشنز الخصومات (هدايا مجانية، خصم بالشرائح).</li>
+  </ul>
+  <p>أكواد الشحن المجاني والـ Gift cards مش مستخدمة في الكيوسك.</p>
+
+  <h3>رحلة الكوبون</h3>
+  <div class="flow">
+    <div class="step"><b>1. العميل يكتب أو يعمل Scan</b>سكانر USB أو QR فيه لينك <span class="ltr">/discount/CODE</span></div><div class="arrow">←</div>
+    <div class="step"><b>2. POST /checkouts/quote</b>Laravel يسأل Shopify ويرجّع الأسعار</div><div class="arrow">←</div>
+    <div class="step"><b>3. الصفحة تعرض</b>السعر قبل وبعد، و"وفّرت كذا"</div><div class="arrow">←</div>
+    <div class="step"><b>4. عند تأكيد الطلب</b>بيتحسب من تاني، ويتأكد من حدود الاستخدام</div>
+  </div>
+  <ul>
+    <li><b>كود مينفعش مش خطأ:</b> بيرجع 200 و <code>coupon.applied: false</code> ومعاه سبب Shopify ("انتهى"، "مش على المنتجات دي")، والطلب يقدر يكمّل من غيره.</li>
+    <li><b>عداد استخدام خاص بالكيوسك:</b> Shopify بيعدّ استخدامات الأوردرات اللي معمولة بالـ Admin API متأخر شوية، فـ Laravel بيعدّ هو كمان تحت قفل لكل كود (<code>CouponGuard.php</code>):
+      <ul><li>الكود خلص عدد استخداماته ← <span class="tag bad">coupon_used_up</span></li><li>"مرة واحدة لكل عميل" ونفس الموبايل استخدمه قبل كده ← <span class="tag bad">coupon_already_used</span></li></ul></li>
+    <li><b>إزاي الخصم بيتكتب على أوردر Shopify:</b> <code>orderCreate</code> بياخد خصم واحد للطلب كله، فالخصم الكلي بيتكتب كـ <code>itemFixedDiscountCode</code> باسم الكوبون. كل خصم بيتكتب كمان في ملاحظة الأوردر، والكوبون كـ attribute.</li>
+    <li><b>الكوبون بعد الطلب:</b> بيفضل موجود لو عملت ريفريش للصفحة، بس <b>بيتمسح بعد ما الطلب يخلص</b>، عشان العميل اللي بعده ميلاقيهوش (ده من التعديلات الأخيرة).</li>
+    <li><b>السكانر:</b> الصفحة بتعرف الـ Scan من سرعة الكتابة: 4 حروف أو أكتر، كل حرف بعد التاني بأقل من 60ms، وبعدين Enter.</li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section id="statuses">
+  <h2><span class="num">7</span>حالات الطلب</h2>
+  <p>كل طلب له <code>status</code> واحد (<code>app/Enums/CheckoutStatus.php</code>):</p>
+  <table>
+    <tr><th>الحالة</th><th>معناها</th><th>الصفحة بتعمل إيه</th></tr>
+    <tr><td><code>processing</code></td><td>لسه بيتسجّل</td><td>"جاري التنفيذ"</td></tr>
+    <tr><td><code>awaiting_payment</code></td><td>المبلغ اتبعت للمكنة</td><td>"ادفع على المكنة" + عداد، وتسأل كل 3 ثواني</td></tr>
+    <tr><td><code>paid</code></td><td>الكارت اتدفع، وأوردر Shopify لسه بيتعمل</td><td>تعتبره نجاح</td></tr>
+    <tr><td><code>placing</code> <span class="tag warn">جديدة</span></td><td>طلب كاش، و Shopify مردّش في الوقت</td><td>صفحة النجاح تستنى الرقم (لحد 180 ثانية)</td></tr>
+    <tr><td><code>completed</code></td><td>أوردر Shopify اتعمل</td><td>تفضّي السلة وتفتح صفحة النجاح</td></tr>
+    <tr><td><code>failed</code></td><td>الكارت اترفض أو المكنة فيها مشكلة</td><td>تعرض السبب + "جرّب تاني" / "ادفع عند الكاشير"</td></tr>
+    <tr><td><code>expired</code></td><td>المكنة مردّتش في الوقت</td><td>رسالة انتهاء الوقت</td></tr>
+    <tr><td><code>cancelled</code></td><td>اتلغى</td><td>—</td></tr>
+  </table>
+  <div class="info"><b>Idempotency: ضغطتين = طلب واحد</b>كل طلب بيتبعت بـ <code>idempotency_key</code> (UUID). لو العميل داس مرتين، أو النت فصل والطلب اتبعت تاني، أو فاتح تابين، كلهم بيرجعوا لنفس الطلب. ده مضمون بقفل (Cache lock) ومفتاح فريد في الداتابيز لكل كيوسك.</div>
+</section>
+
+<!-- 8 -->
+<section id="cash">
+  <h2><span class="num">8</span>الدفع كاش</h2>
+  <div class="timeline">
+    <div class="t"><b>1. القفل:</b> الـ idempotency key بيتقفل، ولو الطلب متكرر بيرجع نفس الطلب (200).</div>
+    <div class="t"><b>2. الأسعار:</b> Variants من Shopify، والإجمالي لازم يساوي <code>expected_total</code>، وإلا 409.</div>
+    <div class="t"><b>3. التسجيل و orderCreate:</b> الطلب بيتسجّل، وبعدين بيتعمل أوردر في Shopify بالمواصفات دي:
+      <ul>
+        <li><code>financialStatus: PENDING</code>، وحساب الكيوسك مربوط بيه،</li>
+        <li><code>sourceIdentifier</code> = رقم الطلب عندنا،</li>
+        <li>تاجات: <code>kiosk</code> و <code>Cash</code> واسم الفرع،</li>
+        <li>الاسم والموبايل كـ customAttributes، وملاحظة كل صنف كـ Note،</li>
+        <li><code>DECREMENT_OBEYING_POLICY</code> للمخزون، ومن غير إيميلات من Shopify.</li>
+      </ul>
+    </div>
+    <div class="t"><b>4. لو Shopify رفض الطلب:</b> الطلب بيبقى <code>failed / order_failed</code>، ومحدش دفع حاجة.</div>
+    <div class="t"><b>5. لو Shopify مردّش (Timeout، نت، 5xx):</b> الأوردر ممكن يكون اتعمل فعلًا، فالطلب بيبقى <code>placing</code>، و<b>عمرنا ما بنقول للعميل "جرّب تاني"</b>. بعد دقيقة <code>kiosk:retry</code> بيدوّر عليه في Shopify بالـ <code>sourceIdentifier</code>: لو لقاه بياخده، ولو ملقاهوش بيعمله. فمفيش أوردر متكرر في أي حالة.</div>
+    <div class="t"><b>6. الـ SMS:</b> بيتبعت بعد ما الرد يوصل للصفحة، ولو فشل الـ cron بيعيده.</div>
+  </div>
+  <div class="note"><b>ليه حالة placing اتعملت؟</b>دي كانت من نقاط المراجعة: قبل كده لو Shopify اتأخر، العميل كان بيشوف "جرّب تاني" وممكن يعمل طلب تاني، والطلب الأول يكون اتعمل فعلًا، فيبقى عندك أوردرين. دلوقتي ده مستحيل يحصل.</div>
+</section>
+
+<!-- 9 -->
+<section id="card">
+  <h2><span class="num">9</span>الدفع بالكارت (مكنة Paymob)</h2>
+  <p>الملفات: <code>app/Services/Paymob/PaymobTerminal.php</code> و <code>app/Services/Checkout/CardPayment.php</code>.</p>
+
+  <h3>الخطوات مع Paymob</h3>
+  <ol>
+    <li><code>POST /api/auth/tokens</code> بمفتاح الـ API من <code>.env</code>، والتوكن بيتحفظ 50 دقيقة.</li>
+    <li><code>POST /api/ecommerce/orders</code> بالمبلغ و <code>send_pay_notification_to_terminal_id</code> = مكنة الكيوسك ده (من الداتابيز، <b>مش من المتصفح أبدًا</b>)، و <code>merchant_order_id</code> = رقم الطلب. <b>المبلغ بيظهر على المكنة.</b></li>
+    <li><code>POST /api/ecommerce/orders/transaction_inquiry</code> عشان نسأل اتدفع ولا لأ.</li>
+  </ol>
+
+  <h3>الأرقام الفعلية للوقت</h3>
+  <table>
+    <tr><th>الرقم</th><th>القيمة</th><th>الشرح</th></tr>
+    <tr><td>مدة الدفع</td><td><b>62 ثانية</b></td><td>كانت 90، ونزلت لـ 62 لأن المكنة نفسها بتقفل الطلب بعد حوالي 60 ثانية ("payment failed / timed out")، فمفيش فايدة نستنى أكتر. الصفحة بتستنى ثانيتين زيادة عن المكنة، ومتستناش أقل منها أبدًا. تتغيّر من <code>KIOSK_CARD_WINDOW_SECONDS</code></td></tr>
+    <tr><td>الصفحة بتسأل كل</td><td>3 ثواني</td><td><code>GET /checkouts/{id}</code></td></tr>
+    <tr><td>السيرفر بيسأل Paymob كل</td><td>ثانيتين بالكتير</td><td>مهما الصفحة سألت كتير، Paymob مش بيتسأل أكتر من كده لكل طلب</td></tr>
+    <tr><td>البحث المتأخر</td><td>15 دقيقة</td><td>بعد ما الوقت يخلص، الـ cron بيفضل يسأل Paymob كل دقيقة لمدة 15 دقيقة</td></tr>
+  </table>
+
+  <h3>قراءة رد Paymob</h3>
+  <table>
+    <tr><th>Paymob قال</th><th>النتيجة</th></tr>
+    <tr><td><code>PAID</code></td><td><span class="tag ok">اتدفع</span></td></tr>
+    <tr><td><code>UNPAID</code> / <code>REJECTED</code> / <code>DECLINED</code></td><td><span class="tag bad">failed / card_declined</span> مع سبب البنك (كود 51 = "مفيش رصيد كفاية"…)</td></tr>
+    <tr><td>أي حاجة تانية</td><td>لسه مستني</td></tr>
+    <tr><td>الوقت خلص</td><td><span class="tag warn">expired / payment_timeout</span></td></tr>
+  </table>
+
+  <h3>لما يتدفع: فحص المبلغ</h3>
+<pre><code>$confirmed = $payment->amount !== <span class="k">null</span> && $payment->currency !== <span class="k">null</span>;
+$amountMatches = ! $confirmed
+    || ($payment->amount === $checkout->total && $payment->currency === $checkout->currency);
+
+<span class="k">if</span> (! $amountMatches) { <span class="c">// مبلغ مختلف فعلًا ← failed / amount_mismatch + لوج critical</span> }
+
+<span class="k">if</span> ($late || $checkout->status === CheckoutStatus::Expired) {
+    $checkout->holdAtCashier(<span class="s">'late_payment'</span>, ...);        <span class="c">// اتدفع متأخر</span>
+} <span class="k">elseif</span> (! $confirmed) {
+    $checkout->holdAtCashier(<span class="s">'payment_unconfirmed'</span>, ...); <span class="c">// Paymob مقالش المبلغ</span>
+}</code></pre>
+  <ul>
+    <li><b>المبلغ مختلف فعلًا:</b> <code>failed / amount_mismatch</code>، ولوج critical للموظفين.</li>
+    <li><b>Paymob مبعتش المبلغ أو العملة:</b> قبل كده كان الكود <b>بيعدّيها</b> (fail-open)، وده كان من نقاط المراجعة. دلوقتي الأوردر بيتعمل (لأن الفلوس اتسحبت)، بس <b>بيتحجز عند الكاشير</b> بدل ما يروح للمطبخ.</li>
+    <li><b>كله تمام:</b> <code>orderCreate</code> بـ <code>financialStatus: PAID</code> و transaction نوعها <code>SALE / SUCCESS</code> (gateway "Paymob card machine"، ورقم عملية Paymob كـ <code>authorizationCode</code>)، وبعدين الـ SMS.</li>
+    <li><b>Shopify واقع:</b> الطلب بيفضل <code>paid</code> (والصفحة بتعرض نجاح)، و <code>kiosk:retry</code> بيعمل الأوردر بعدين، وبيدوّر عليه الأول بالـ sourceIdentifier.</li>
+    <li><b>كيوسك من غير مكنة:</b> (<code>paymob_terminal_id</code> فاضي) يرجّع 422 لو حاول يدفع بالكارت. ولو المكنة مش بترد: <code>failed / machine_unavailable</code>.</li>
+  </ul>
+
+  <h3>زرار Cancel على المكنة</h3>
+  <div class="warn"><b>معلومة مهمة اتأكدنا منها</b>لما العميل بيدوس Cancel على المكنة، Paymob <b>مش بيبلّغ</b> إن الطلب اتلغى، فالموقع مش بيعرف، والعداد بيفضل شغال لحد الـ 62 ثانية. لما المكنة بتقول "timed out" ويدوس "try again" عليها، مفيش أي عملية دفع جديدة بتتعمل. فكرة زرار "Cancelled on the machine? Pay another way" في الموقع اتعملها mockup، بس <b>اتلغت</b> بقرار منك عشان متعملش مشاكل على المكنة. Paymob كمان مفيهوش API معروف يشيل الإشعار من على المكنة.</div>
+</section>
+
+<!-- 10 -->
+<section id="held">
+  <h2><span class="num">10</span>الطلب "المحجوز عند الكاشير"</h2>
+  <p>ده حل لمشكلتين في الكارت: <b>الدفع المتأخر</b>، و<b>المبلغ اللي Paymob مأكدهوش</b>.</p>
+  <h3>ليه الدفع المتأخر مشكلة؟</h3>
+  <p>العداد بيخلص ← العميل يشوف "ادفع عند الكاشير" أو "جرّب تاني" ← يدفع كاش أو يعمل طلب جديد ← وبعد كده تيجي الفلوس بتاعة الطلب الأول. لو الطلب ده راح للمطبخ عادي، يبقى العميل <b>دفع مرتين</b>.</p>
+  <h3>إزاي اتحل</h3>
+  <ul>
+    <li>الطلب بيتعمل في Shopify عادي (الفلوس اتسحبت، فلازم يتسجّل)، بس:
+      <ul>
+        <li><code>returned_at</code> = دلوقتي،</li>
+        <li><code>error_code</code> = <code>late_payment</code> أو <code>payment_unconfirmed</code>،</li>
+        <li><code>kitchen_received_at</code> = فاضي، يعني <b>مش بيروح المطبخ</b>.</li>
+      </ul></li>
+    <li><b>العميل بيشوف</b> (في صفحة النجاح والإيصال والـ SMS): "Please show this to the cashier before collecting your order."</li>
+    <li><b>الكاشير بيشوف</b> الطلب بعلامة <b>!</b> وسطر بيقول السبب:
+      <ul><li>"Card paid late at [الوقت]. If the customer already paid again, refund this one."</li><li>أو "الدفع محتاج مراجعة".</li></ul>
+      وقدامه زرارين: <b>Send to kitchen</b> أو <b>Refund (cash)</b>.</li>
+  </ul>
+<pre><code><span class="k">public function</span> <span class="f">isHeldAtCashier</span>(): bool
+{
+    <span class="k">return</span> $this->payment_method === PaymentMethod::Card
+        && $this->returned_at !== <span class="k">null</span>          <span class="c">// اتحجز</span>
+        && $this->kitchen_received_at === <span class="k">null</span>  <span class="c">// عمره ما راح المطبخ</span>
+        && $this->cancelled_at === <span class="k">null</span>;        <span class="c">// ومتلغاش</span>
+}</code></pre>
+  <div class="bad"><b>Bug اتصلّح أثناء الشغل</b>كان كود الـ Paid بيمسح <code>error_code</code> بعد ما <code>holdAtCashier</code> يحطه، فالحجز كان بيضيع. اتصلّح بإننا بنحسب <code>$held</code> الأول، ونحتفظ بالحقول لو الطلب محجوز.</div>
+</section>
+
+<!-- 11 -->
+<section id="cashier">
+  <h2><span class="num">11</span>شاشة الكاشير</h2>
+  <p>بتسأل السيرفر كل كام ثانية. ولو ظهر طلب جديد، <b>الجرس بيرن</b>. لازم تدوس <b>Start</b> مرة في الأول، لأن المتصفح مش بيسمح بالصوت غير بعد لمسة.</p>
+  <table>
+    <tr><th>نوع الطلب</th><th>الشارة</th><th>الأزرار</th></tr>
+    <tr><td>كاش جديد</td><td>Pending</td><td><b>Paid order</b>: استلم الكاش، الطلب يروح المطبخ، ويتطبع إيصال "PAID AT CASHIER". Shopify بيفضل <b>Pending</b> لحد ما المطبخ يكمّله.<br><b>Cancel order</b>: يسأل تأكيد، وبعدين يلغي في Shopify ويرجّع المخزون.</td></tr>
+    <tr><td>كاش رجع من المطبخ</td><td>Paid at cashier</td><td><b>Cancel order</b> (رجّع الكاش للعميل) أو <b>Return to kitchen</b></td></tr>
+    <tr><td>كارت رجع من المطبخ</td><td>Paid Visa</td><td><b>Refund (cash)</b>: إلغاء + استرجاع + مخزون في Shopify، والكاشير يرجّع الفلوس كاش من الدرج. أو <b>Return to kitchen</b></td></tr>
+    <tr><td>كارت محجوز</td><td>Paid Visa + <b>!</b></td><td><b>Send to kitchen</b> أو <b>Refund (cash)</b></td></tr>
+  </table>
+  <ul>
+    <li><b>كل زرار بيشتغل مرة واحدة:</b> لو اتداس مرتين، أو كاشيرين داسوا مع بعض، التاني بياخد <code>409 already_handled</code>، لأن فيه قفل لكل طلب.</li>
+    <li><b>لو Shopify رفض:</b> مفيش حاجة بتتغير عندنا، وبيرجع <code>502 shopify_failed</code>، والشاشة تقدر تحاول تاني.</li>
+    <li><b>صفحة السجل (History):</b> للقراءة بس. فيها فلتر بالتاريخ (آخر ساعة، النهارده، امبارح، آخر 30 يوم)، وبطريقة الدفع، وبالحالة. ولو كتبت <b>رقم أوردر</b> بيلاقيه مهما كانت الفلاتر.</li>
+  </ul>
+</section>
+
+<!-- 12 -->
+<section id="kitchen">
+  <h2><span class="num">12</span>شاشة المطبخ</h2>
+  <div class="flow">
+    <div class="step"><b>New</b>جديد</div><div class="arrow">←</div>
+    <div class="step"><b>In Progress</b>بيتحضّر</div><div class="arrow">←</div>
+    <div class="step"><b>Ready</b>جاهز</div><div class="arrow">←</div>
+    <div class="step"><b>Completed</b>اتسلّم</div>
+  </div>
+  <ul>
+    <li><b>طلبات الكارت</b> بتوصل أول ما أوردر Shopify يتعمل. <b>طلبات الكاش</b> بتوصل لما الكاشير يدوس Paid.</li>
+    <li>الزرار اللي فوق بيحرّك الطلب لقدام، و"Move to…" بترجّعه. وتقدر تسحب الكارت بين الأعمدة: بالماوس على طول، وعلى شاشة اللمس <b>اضغط مطوّل وبعدين اسحب</b> (السحب العادي بيعمل سكرول).</li>
+    <li><b>Completed نهائي:</b>
+      <ul><li>طلب الكاش بيتعلّم <b>مدفوع</b> في Shopify (<code>orderMarkAsPaid</code>)،</li><li>وكل طلب بيتعمله <b>Fulfill</b> (<code>fulfillmentCreate</code>) من غير ما العميل يوصله إشعار،</li><li>ومينفعش يتحرك تاني (<code>409 already_completed</code>).</li></ul></li>
+    <li><b>Send to cashier:</b> بيشيل الطلب من اللوحة ويوديه للكاشير (Return / Cancel / Refund). مينفعش بعد Completed.</li>
+    <li>العمودين In Progress و Ready ممكن يتقفلوا من Customize، ولو عمود مقفول طلباته بتظهر في العمود اللي قبله.</li>
+    <li>الشاشة <b>مفيهاش أسعار</b>.</li>
+  </ul>
+</section>
+
+<!-- 13 -->
+<section id="sms">
+  <h2><span class="num">13</span>رسايل الـ SMS</h2>
+  <ul>
+    <li>الملفات: <code>app/Jobs/SendCheckoutSms.php</code> و <code>app/Services/Sms/SoapSmsGateway.php</code>. الاسم القديم كان <code>CommunityAdsSms</code>، واتغير عشان ميبانش اسم الشركة في الريبو.</li>
+    <li>الرسالة فيها رقم الأوردر، والإجمالي ("وفّرت كذا" لو فيه خصم)، و<b>التعليمات</b>: كاش ← روح للكاشير، كارت ← روح للتلاجة، كارت محجوز ← ورّي الكاشير.</li>
+    <li><b>الرقم بيتبعت بكود الدولة:</b> <code>'2'.$phone</code>، فـ 01012345678 بيبقى 201012345678.</li>
+    <li>عنوان الخدمة بقى في <code>.env</code> (<code>SMS_SOAP_URL</code>) من غير قيمة افتراضية في الكود. على السيرفر لازم يبقى:<br><code>SMS_SOAP_URL=https://app.community-ads.com/SendSMSService/SMSSender.asmx</code></li>
+    <li><b>لو فشل:</b> الـ cron بيعيده لحد 5 مرات، وفي خلال 30 دقيقة بس، عشان العميل ميوصلوش SMS بعد ما يكون مشي.</li>
+  </ul>
+</section>
+
+<!-- 14 -->
+<section id="cron">
+  <h2><span class="num">14</span>الـ Cron و <code>kiosk:retry</code></h2>
+  <p>الاستضافة مشتركة، فمفيش queue شغال طول الوقت. الشغل بيحصل في 3 أماكن:</p>
+  <ol>
+    <li><b>أثناء سؤال الصفحة</b> (كل 3 ثواني وقت الدفع بالكارت).</li>
+    <li><b>بعد الرد</b> (<code>dispatchAfterResponse</code>)، زي الـ SMS.</li>
+    <li><b>كل دقيقة من الـ Cron:</b> <code>* * * * * php artisan schedule:run</code>، وده بيشغّل <code>kiosk:retry</code> (من غير تداخل، 5 دقايق بالكتير).</li>
+  </ol>
+  <p><code>kiosk:retry</code> بيعمل:</p>
+  <ul>
+    <li>طلبات <code>paid</code> أو <code>placing</code> من غير أوردر Shopify: يدوّر عليها بالـ sourceIdentifier، ولو ملقاهاش يعملها (10 محاولات بالكتير).</li>
+    <li>طلبات كارت خلص وقتها من أقل من 15 دقيقة: يسأل Paymob تاني. ولو لقاها اتدفعت، يعمل الأوردر <b>محجوز عند الكاشير</b>.</li>
+    <li>SMS فشلت: يعيدها.</li>
+  </ul>
+</section>
+
+<!-- 15 -->
+<section id="db">
+  <h2><span class="num">15</span>قاعدة البيانات</h2>
+  <h3>جدول <code>kiosks</code>: الحسابات</h3>
+  <table>
+    <tr><th>العمود</th><th>معناه</th></tr>
+    <tr><td><code>name</code></td><td>اسم الشاشة (Kiosk 1)</td></tr>
+    <tr><td><code>role</code></td><td>kiosk / cashier / kitchen</td></tr>
+    <tr><td><code>branch</code></td><td>الفرع. الكاشير والمطبخ بيشوفوا طلبات فرعهم بس</td></tr>
+    <tr><td><code>shopify_customer_id</code></td><td>رقم حساب العميل في Shopify (فريد)</td></tr>
+    <tr><td><code>paymob_terminal_id</code></td><td>رقم المكنة بتاعة الكيوسك ده</td></tr>
+    <tr><td><code>is_active</code></td><td>مفعّل ولا لأ</td></tr>
+    <tr><td><code>last_seen_at</code></td><td>آخر مرة الشاشة كلّمت السيرفر</td></tr>
+  </table>
+  <h3>جدول <code>kiosk_checkouts</code>: الطلبات</h3>
+  <table>
+    <tr><th>المجموعة</th><th>الأعمدة</th></tr>
+    <tr><td>التعريف</td><td><code>uuid</code> (اللي بيظهر برّه)، <code>kiosk_id</code>، <code>idempotency_key</code> (فريد مع kiosk_id)</td></tr>
+    <tr><td>الطلب</td><td><code>payment_method</code>، <code>status</code>، <code>customer_name</code>، <code>customer_phone</code>، <code>lines</code> (JSON)، <code>currency</code></td></tr>
+    <tr><td>الفلوس</td><td><code>total</code>، <code>subtotal</code>، <code>discount_total</code>، <code>discount_code</code>، <code>discounts</code>، <code>order_tax</code></td></tr>
+    <tr><td>Paymob</td><td><code>paymob_order_id</code>، <code>paymob_transaction_id</code>، <code>payment_expires_at</code>، <code>paid_at</code></td></tr>
+    <tr><td>Shopify</td><td><code>shopify_order_id</code> (فريد)، <code>shopify_order_name</code>، <code>order_created_at</code>، <code>order_attempts</code>، <code>last_order_error</code></td></tr>
+    <tr><td>الكاشير والمطبخ</td><td><code>cash_paid_at</code>، <code>cashier_id</code>، <code>kitchen_status</code>، <code>kitchen_received_at</code>، <code>kitchen_updated_at</code>، <code>fulfilled_at</code>، <code>returned_at</code>، <code>cancelled_at</code>، <code>refunded_at</code></td></tr>
+    <tr><td>الأخطاء</td><td><code>error_code</code>، <code>error_message</code></td></tr>
+    <tr><td>SMS</td><td><code>sms_status</code>، <code>sms_attempts</code>، <code>sms_sent_at</code></td></tr>
+  </table>
+  <h3>أوامر Artisan</h3>
+<pre><code>php artisan kiosk:add &lt;customer-id&gt; --name="Kiosk 1" --branch="Downtown" --terminal=&lt;paymob-terminal-id&gt;
+php artisan kiosk:add &lt;customer-id&gt; --role=cashier --branch="Downtown"
+php artisan kiosk:add &lt;customer-id&gt; --role=kitchen --branch="Downtown"
+php artisan kiosk:list
+php artisan kiosk:retry</code></pre>
+</section>
+
+<!-- 16 -->
+<section id="env">
+  <h2><span class="num">16</span>ملف <code>.env</code> والإعدادات</h2>
+  <table>
+    <tr><th>المفتاح</th><th>معناه</th></tr>
+    <tr><td><code>SHOPIFY_SHOP_DOMAIN</code></td><td>دومين المحل <span class="ltr">xxx.myshopify.com</span></td></tr>
+    <tr><td><code>SHOPIFY_CLIENT_ID</code> / <code>SHOPIFY_CLIENT_SECRET</code></td><td>بيانات الأبلكيشن. الـ Secret هو مفتاح التوقيع</td></tr>
+    <tr><td><code>SHOPIFY_API_VERSION</code></td><td>نسخة الـ API (2026-10)</td></tr>
+    <tr><td><code>SHOPIFY_ADMIN_ACCESS_TOKEN</code></td><td>اختياري: توكن offline لو الـ client credentials اترفضت</td></tr>
+    <tr><td><code>SHOPIFY_STOREFRONT_PRIVATE_TOKEN</code></td><td>اختياري: من غيره Laravel بيعمل توكن Storefront لنفسه</td></tr>
+    <tr><td><code>PAYMOB_API_KEY</code></td><td>مفتاح Paymob</td></tr>
+    <tr><td><code>KIOSK_CARD_WINDOW_SECONDS</code></td><td>مدة الدفع بالكارت (62)</td></tr>
+    <tr><td><code>SMS_SOAP_URL</code> / <code>SMS_USERNAME</code> / <code>SMS_PASSWORD</code> / <code>SMS_SENDER</code></td><td>خدمة الـ SMS</td></tr>
+    <tr><td><code>KIOSK_VAT_RATE</code></td><td>نسبة الضريبة الداخلة في السعر</td></tr>
+    <tr><td><code>KIOSK_TIMEZONE</code></td><td>Africa/Cairo: "النهارده" في المطبخ والسجل</td></tr>
+    <tr><td><code>KIOSK_PROXY_MAX_CLOCK_SKEW</code></td><td>300 ثانية فرق مسموح في الوقت</td></tr>
+    <tr><td><code>KIOSK_RATE_LIMIT_PER_IP</code> / <code>_PER_KIOSK</code> / <code>_CHECKOUTS</code></td><td>60 / 60 / 10</td></tr>
+  </table>
+  <p>كل القيم دي ليها تعليقات وقيم افتراضية في <code>config/kiosk.php</code>. وفيها كمان الحاجات الثابتة: العملة EGP، وحدود الطلب، والتعليمات اللي بتظهر للعميل، وإعدادات إعادة المحاولة.</p>
+  <div class="warn"><b>على السيرفر</b>مفيش <code>config:cache</code>، فأي تعديل في <code>.env</code> بيشتغل على طول.</div>
+</section>
+
+<!-- 17 -->
+<section id="theme">
+  <h2><span class="num">17</span>ملفات الثيم</h2>
+  <p>كله مبني فوق <b>Glozin 3.5</b> من غير ما نعدّل ملفاته، وكل حاجة في ملفات <code>kiosk-*</code>. التعديلات الوحيدة في ملفات Glozin هي:</p>
+  <ul>
+    <li><code>layout/theme.liquid</code>: سطر <code>{% render 'kiosk-role-guard' %}</code> جوه <code>&lt;head&gt;</code>، وسطر <code>{% render 'kiosk-floating-cart' %}</code> قبل <code>&lt;/body&gt;</code>.</li>
+    <li><code>config/settings_schema.json</code>: مجموعة "Kiosk screens".</li>
+    <li><code>sections/brand-logo.liquid</code>: زرار "Keep this section at the top".</li>
+  </ul>
+  <div class="warn"><b>لو Glozin اتحدّث</b>التعديلات اللي في ملفات Glozin دي هتتمسح، وهتحتاج ترجّعها تاني. ملفات <code>kiosk-*</code> مش هتتأثر.</div>
+
+  <h3>الصفحات</h3>
+  <table>
+    <tr><th>الصفحة (handle)</th><th>Template</th><th>لمين</th></tr>
+    <tr><td>المنيو</td><td><code>page.kiosk-menu</code></td><td>kiosk</td></tr>
+    <tr><td>الشيك أوت</td><td><code>page.kiosk-checkout</code></td><td>kiosk</td></tr>
+    <tr><td><code>order-success</code></td><td><code>page.kiosk-order-success</code></td><td>kiosk</td></tr>
+    <tr><td><code>login</code></td><td><code>page.kiosk-login</code></td><td>الكل</td></tr>
+    <tr><td><code>cashier</code></td><td><code>page.kiosk-cashier</code></td><td>cashier</td></tr>
+    <tr><td><code>cashier-history</code></td><td><code>page.kiosk-cashier-history</code></td><td>cashier</td></tr>
+    <tr><td><code>kitchen</code></td><td><code>page.kiosk-order-management</code></td><td>kitchen</td></tr>
+  </table>
+
+  <h3>صفحة الشيك أوت: السكشنات بالترتيب</h3>
+  <table>
+    <tr><th>السكشن</th><th>فيه إيه</th></tr>
+    <tr><td>Kiosk checkout: banner</td><td>زرار الرجوع، والعنوان، والعنوان الفرعي، والألوان، و"Keep this section at the top"</td></tr>
+    <tr><td>Kiosk checkout: cart</td><td>الأصناف: −/+، حذف، ملاحظة لكل صنف، "Change" للطعم أو الحجم</td></tr>
+    <tr><td>Kiosk checkout: coupon</td><td>خانة الكوبون + السكانر</td></tr>
+    <tr><td>Kiosk checkout: summary</td><td>الإجمالي والخصومات</td></tr>
+    <tr><td>Kiosk checkout: customer</td><td>الاسم + رقم موبايل مصري</td></tr>
+    <tr><td>Kiosk checkout: payment</td><td>طرق الدفع، وبار "Place order"، ومسار الـ App proxy، وصفحة النجاح</td></tr>
+  </table>
+  <p>كل النصوص بتتعدل من <b>Customize</b>، وكل سكشن تقدر تشيله أو ترتّبه أو تضيفه تاني (متاحة في صفحات الـ page بس).</p>
+  <p><b>الـ JS:</b> <code>kiosk-checkout.js</code> (السلة والتحقق والكلام مع Laravel)، <code>kiosk-menu.js</code> (المنيو)، <code>kiosk-staff.js</code> (الكاشير والمطبخ). <b>الـ CSS:</b> <code>kiosk-checkout.css</code> (الألوان CSS variables في أوله)، <code>kiosk-menu.css</code>، <code>kiosk-staff.css</code>.</p>
+</section>
+
+<!-- 18 -->
+<section id="guard">
+  <h2><span class="num">18</span>حارس الصفحات (Role guard)</h2>
+  <p>الملف: <code>snippets/kiosk-role-guard.liquid</code>. بيتحط مرة واحدة في <code>&lt;head&gt;</code>، فالصفحة بتتفحص قبل ما تظهر. Shopify هو اللي بيعمل تسجيل الدخول، و Laravel بيقول بس الحساب ده دوره إيه (<code>/apps/kiosk/session</code>).</p>
+  <table>
+    <tr><th>الحساب</th><th>يقدر يفتح</th><th>أي صفحة تانية</th></tr>
+    <tr><td>مش عامل تسجيل دخول</td><td>صفحة الدخول بس</td><td>← صفحة الدخول</td></tr>
+    <tr><td>kiosk</td><td>كل الصفحات ماعدا الكاشير والسجل والمطبخ والدخول</td><td>← الرئيسية</td></tr>
+    <tr><td>cashier</td><td>الكاشير والسجل</td><td>← الكاشير</td></tr>
+    <tr><td>kitchen</td><td>المطبخ</td><td>← المطبخ</td></tr>
+    <tr><td>مش متسجّل في Laravel</td><td>صفحة الدخول ("This account isn't set up" + Log out)</td><td>← صفحة الدخول</td></tr>
+  </table>
+  <ul>
+    <li><b>بيفتكر الدور 10 دقايق</b> في التاب (sessionStorage)، عشان الصفحات متستناش Laravel كل مرة. لو غيّرت دور حساب، التغيير بيشتغل بعد 10 دقايق، أو بعد تسجيل خروج ودخول.</li>
+    <li>الصفحة بتستخبى لحد ما يتحدد دورها. ولو حاجة علّقت، بتظهر بعد 8 ثواني بالكتير.</li>
+    <li><b>حماية من اللف:</b> لو حصل أكتر من 4 تحويلات في 15 ثانية (مثلًا صفحة الدخول مش موجودة)، بيوقف ويعرض الصفحة.</li>
+    <li>مش بيشتغل جوه الـ Theme editor، ولا في صفحات Shopify نفسها (account / captcha / password).</li>
+    <li><b>ده مش الحماية الحقيقية:</b> هو بيختار الصفحة بس. الحماية الحقيقية في Laravel، اللي بيرفض أي طلب من حساب ملوش الدور الصح.</li>
+  </ul>
+</section>
+
+<!-- 19 -->
+<section id="touch">
+  <h2><span class="num">19</span>إعدادات شاشة اللمس (Theme settings ← Kiosk screens)</h2>
+  <p>المجموعة دي اتعملت بدل ما الحاجات دي تبقى في الكود بس. بتتحط في <code>config/settings_schema.json</code>، وبتشتغل <b>على حسابات الشاشات بس</b>، والعملاء العاديين عمرهم ما بيتأثروا. وبتقف لوحدها جوه الـ Theme editor.</p>
+  <table>
+    <tr><th>الإعداد</th><th>الافتراضي</th><th>بيعمل إيه بالظبط</th></tr>
+    <tr><td><b>Apply to</b></td><td>Kiosk only</td><td>على مين يشتغل: Kiosk only / Kiosk and kitchen / Kiosk, kitchen and cashier / Off</td></tr>
+    <tr><td><b>Hide scrollbars</b></td><td>✔</td><td>يخفي شريط السكرول، والسكرول نفسه شغال. CSS: <code>scrollbar-width: none</code> و <code>::-webkit-scrollbar { display: none }</code></td></tr>
+    <tr><td><b>Block text selection and copying</b></td><td>✔</td><td><code>user-select: none</code> + منع <code>selectstart</code>. خانات الكتابة (الاسم، الموبايل، الكوبون، البحث) شغالة عادي</td></tr>
+    <tr><td><b>Block the long-press / right-click menu</b></td><td>✔</td><td>منع <code>contextmenu</code> + <code>-webkit-touch-callout: none</code></td></tr>
+    <tr><td><b>Block dragging and saving images</b></td><td>✔</td><td>منع <code>dragstart</code> + <code>-webkit-user-drag: none</code></td></tr>
+    <tr><td><b>Block zooming</b> <span class="tag warn">جديد</span></td><td>✔</td><td>منع الزوم بكل طرقه (تحت)</td></tr>
+  </table>
+  <h3>منع الزوم: كل طريقة اتقفلت إزاي</h3>
+  <table>
+    <tr><th>الطريقة</th><th>اتقفلت بـ</th></tr>
+    <tr><td>صباعين (Pinch)</td><td><code>touch-action: pan-x pan-y</code> على الصفحة + منع <code>touchmove</code> لما يكون فيه أكتر من صباع</td></tr>
+    <tr><td>ضغطتين ورا بعض (Double-tap)</td><td><code>touch-action: pan-x pan-y</code></td></tr>
+    <tr><td>الموبايل والتابلت</td><td>تعديل الـ viewport: <code>maximum-scale=1, user-scalable=no</code></td></tr>
+    <tr><td>Safari</td><td>منع <code>gesturestart</code> و <code>gesturechange</code> و <code>gestureend</code></td></tr>
+    <tr><td>Ctrl + عجلة الماوس / التاتش باد</td><td>منع <code>wheel</code> لما Ctrl يكون مضغوط</td></tr>
+    <tr><td>Ctrl و + / − / 0</td><td>منع <code>keydown</code> للزراير دي</td></tr>
+  </table>
+  <p>السكرول بصباع واحد وعجلة الماوس العادية شغالين عادي. ولو شلت العلامة من الإعداد، الزوم بيرجع يشتغل.</p>
+  <div class="info"><b>"لو الإعداد مش موجود يبقى شغال"</b>لو مجموعة الإعدادات لسه متحطتش في <code>settings_schema.json</code>، كل حاجة بتشتغل على حساب الكيوسك. الإعداد بيتقفل بس لو إنت شلت العلامة بنفسك (<code>== false</code>).</div>
+  <p><b>إزاي بتشتغل في الكود:</b> Liquid بيقرا الإعدادات ويحطها في <code>config.touch</code>، وبعد ما الدور يتعرف، <code>touchMode(role)</code> بيزوّد classes على <code>&lt;html&gt;</code> (<code>kiosk-touch-scrollbars</code>، <code>-selection</code>، <code>-menu</code>، <code>-drag</code>، <code>-zoom</code>) ويشغّل منع الأحداث.</p>
+</section>
+
+<!-- 20 -->
+<section id="menu">
+  <h2><span class="num">20</span>صفحة المنيو والـ Pop-up</h2>
+  <ul>
+    <li><b>Sidebar بالكولكشنز</b> اللي بتختارها من Customize بالترتيب.</li>
+    <li><b>السرعة:</b> أول 24 منتج بس من أول كولكشن بييجوا مع الصفحة. الباقي بيتحمّل من <code>kiosk-menu-grid</code> (Section Rendering API) لما تدوس أو تعمل سكرول، وبيفضل في الذاكرة. اختيارات المنتج بتتحمّل بس لما تدوس عليه، والصور lazy بحجم الكارت.</li>
+    <li><b>الـ Pop-up:</b> العميل يعلّم على أكتر من Variant، وكل واحد بكميته، وكلهم بيتضافوا في طلب واحد <code>/cart/add.js</code>. لو المخزون ميكفيش، Shopify بيرفض الطلب كله، والـ Pop-up بيقول السبب. والـ Variants الخلصانة بيبقى عليها شطب ومينفعش تتعلّم.</li>
+  </ul>
+  <h3>سطور الاختيار (Pick rows): التعديل الأخير</h3>
+  <p>الطلب كان إن كل صنف يبقى <b>في سطر واحد</b> (فيه Variation أو لأ): الـ Checkbox ضيق، والنصوص مرنة.</p>
+<pre><code>.kiosk-pick__row {
+  --kiosk-pick-check: 44px;  --kiosk-pick-qty: 160px;
+  display: grid;
+  grid-template-columns: var(--kiosk-pick-check) minmax(0, 1fr) auto var(--kiosk-pick-qty);
+  <span class="c">/*   Checkbox                الاسم (مرن)     السعر   الكمية   */</span>
+  align-items: center; column-gap: 16px; min-height: 68px;
+}
+.kiosk-pick__row.is-single { grid-template-columns: minmax(0, 1fr) auto var(--kiosk-pick-qty); }</code></pre>
+  <ul>
+    <li>الاسم بيلف على سطرين لو طويل (<code>overflow-wrap: break-word</code>)، والسعر عمره ما بيتكسر (<code>nowrap</code>).</li>
+    <li><code>is-single</code>: منتج من غير Variations، فمفيش عمود Checkbox.</li>
+    <li><b>أقل من 899px:</b> Checkbox بـ 36px، والكمية بـ 128px، وخطوط أصغر.</li>
+    <li><b>أقل من 599px (موبايل):</b> السعر بينزل تحت الاسم (grid areas)، والكمية بتختفي لحد ما الصنف يتعلّم. اتعمل كده لأن الاسم كان بيتكسر حرف حرف على 400px.</li>
+  </ul>
+</section>
+
+<!-- 21 -->
+<section id="sticky">
+  <h2><span class="num">21</span>تثبيت السكشنات فوق (Keep this section at the top)</h2>
+  <p>الملف: <code>snippets/kiosk-sticky-section.liquid</code>. أي سكشن يقدر يستخدمه، ودلوقتي موجود في البانر وفي الـ Brand logo.</p>
+  <h3>بيشتغل إزاي</h3>
+  <ol>
+    <li>لو الزرار متعلّم، السكشن بيطبع علامة مخفية <code>&lt;span hidden data-kiosk-sticky&gt;</code>.</li>
+    <li>سكريبت واحد (بيشتغل مرة بس في الصفحة) بيلف على كل العلامات <b>بترتيبها في الصفحة</b>:
+      <ul><li>أول سكشن: <code>top: 0</code>،</li><li>اللي بعده: <code>top</code> = طول اللي فوقه،</li><li>والتالت = مجموع طول الاتنين اللي فوقه… وهكذا.</li></ul></li>
+    <li><b>ResizeObserver</b> بيراقب طول كل سكشن، فلو البانر طوله اتغير، اللي تحته بيتحرك معاه لوحده، ومفيش 145px ثابتة.</li>
+    <li><code>z-index</code> بيقل كل ما ننزل (130، 129…)، فاللي فوق دايمًا فوق.</li>
+    <li>جوه الـ Theme editor: لو سكشن اتشال أو اترتّب أو الزرار اتقفل، الحسبة بتتعاد.</li>
+  </ol>
+<pre><code><span class="k">function</span> <span class="f">update</span>() {
+  <span class="k">var</span> top = 0, layer = 130;
+  document.querySelectorAll(<span class="s">'[data-kiosk-sticky]'</span>).forEach(<span class="k">function</span> (marker) {
+    <span class="k">var</span> section = marker.closest(<span class="s">'.shopify-section'</span>);
+    section.style.position = <span class="s">'sticky'</span>;
+    section.style.top = top + <span class="s">'px'</span>;      <span class="c">// تحت كل اللي فوقه</span>
+    section.style.zIndex = String(layer--);
+    top += section.offsetHeight;          <span class="c">// اللي بعده يبدأ من هنا</span>
+  });
+}</code></pre>
+  <table>
+    <tr><th>الترتيب في الصفحة</th><th>النتيجة</th></tr>
+    <tr><td>البانر ← اللوجو</td><td>البانر عند 0، واللوجو تحته (عند طول البانر)</td></tr>
+    <tr><td>اللوجو ← البانر</td><td>اللوجو عند 0، والبانر تحته</td></tr>
+    <tr><td>البانر ← سكشن عادي ← اللوجو</td><td>البانر عند 0، واللوجو تحته على طول (السكشن العادي بيعمل سكرول)</td></tr>
+  </table>
+  <h3>لو عايز تضيفه لأي سكشن تاني</h3>
+<pre><code><span class="c">{%- comment -%} فوق {% schema %} {%- endcomment -%}</span>
+{%- render <span class="s">'kiosk-sticky-section'</span>, enabled: section.settings.kiosk_sticky -%}
+
+<span class="c">// وفي "settings": [</span>
+{ <span class="s">"type"</span>: <span class="s">"checkbox"</span>, <span class="s">"id"</span>: <span class="s">"kiosk_sticky"</span>, <span class="s">"label"</span>: <span class="s">"Keep this section at the top"</span>, <span class="s">"default"</span>: <span class="k">false</span> },</code></pre>
+  <div class="warn"><b>متنساش</b>الـ CSS القديم (<code>position: sticky/fixed</code> و <code>top: 145px</code>) لازم يتشال، عشان ميتعارضش مع الزرار. سطر <code>.remove_spacing { padding-bottom: 30px; }</code> تقدر تسيبه.</div>
+</section>
+
+<!-- 22 -->
+<section id="receipt">
+  <h2><span class="num">22</span>صفحة النجاح والطابعة</h2>
+  <ul>
+    <li>فيها رقم الأوردر، والأصناف، والإجمالي، والتعليمات، وزرار طباعة، وزرار رجوع للمنيو.</li>
+    <li><b>السلة بتتفضّى بس</b> لما Laravel يقول <code>completed</code> أو <code>paid</code>، وعمرها ما بتتفضّى في <code>failed</code> أو <code>expired</code>.</li>
+    <li><b>placing:</b> الصفحة بتستنى رقم الأوردر لحد 180 ثانية، والنص بيتعدّل من Customize (<code>placing_waiting</code>).</li>
+    <li><b>لوجو الإيصال وعرضه</b> بيتعدّلوا من Customize (من التعديلات الأخيرة).</li>
+    <li><b>الطابعة:</b> SPRT POS88، ورق 80mm، وعرض طباعة 72mm، USB. الطباعة بتتعمل من درايفر ويندوز، فالأسماء العربي بتطلع صح.</li>
+  </ul>
+<pre><code>chrome.exe --kiosk --kiosk-printing https://your-store.example.com/pages/product-categories</code></pre>
+  <p><code>--kiosk</code>: الشاشة كلها من غير شريط عناوين. <code>--kiosk-printing</code>: يطبع من غير نافذة طباعة. ومن Customize علّم <b>Print the receipt automatically</b> لو عايز يطبع لوحده.</p>
+</section>
+
+<!-- 23 -->
+<section id="tests">
+  <h2><span class="num">23</span>الاختبارات و GitHub</h2>
+  <ul>
+    <li><b>116 اختبار Pest</b>، وكل الخدمات الخارجية فيهم مزيّفة (Shopify، Paymob، SMS):
+      <ul>
+        <li>التوقيع: مزوّر، متعاد، محل غلط، Secret غلط، حساب مش موجود أو متوقف، وحدود الطلبات.</li>
+        <li>الأدوار والفروع.</li>
+        <li>الأسعار والمخزون، والكوبونات والخصومات، والـ Idempotency.</li>
+        <li>الكاش والكارت: مرفوض، خلص وقته، متأخر، مش متأكد، و Shopify Timeout.</li>
+        <li>الكاشير والمطبخ، وإعادة الـ SMS.</li>
+      </ul></li>
+    <li>من الاختبارات اللي اتضافت أخيرًا:
+      <ul>
+        <li>"never counts correctly signed requests against the shared Shopify address"،</li>
+        <li>"never tells the customer to try again when Shopify may have taken a cash order"،</li>
+        <li>اختبارات الحجز عند الكاشير.</li>
+      </ul></li>
+    <li><b>GitHub Actions</b> بيشغّل Pint (تنسيق الكود)، و <code>composer audit</code> (ثغرات المكتبات)، والاختبارات، مع كل رفعة.</li>
+    <li><b>Laravel اتحدّث لـ 13.45.0</b> بعد ما <code>composer audit</code> لقى 14 ثغرة في النسخة القديمة.</li>
+  </ul>
+<pre><code>php artisan test</code></pre>
+  <h3>الريبو</h3>
+  <ul>
+    <li><b>الجديد (نضيف):</b> <span class="ltr">github.com/MuhammadGamalZayan/shopify-laravel-kiosk</span>، بتاريخ commits جديد.</li>
+    <li><b>اتشال منه:</b> ملفات الـ AI (<code>CLAUDE.md</code>، <code>AGENTS.md</code>، <code>boost.json</code>، <code>.mcp.json</code>، <code>.claude/</code>)، وكلها في <code>.gitignore</code> وموجودة على جهازك بس. واتشالت كمان أي إشارة لأسماء عملاء أو أنظمة قديمة.</li>
+    <li><b>القديم:</b> <span class="ltr">shopify-kiosk-checkout</span> لسه موجود، والتاريخ القديم محفوظ على جهازك في branch اسمه <code>old-main</code>. <b>خليه Private.</b></li>
+    <li><b>فولدر <code>deploy/</code></b> (اللي فيه الملف ده) متجاهَل في Git، ومش بيترفع.</li>
+  </ul>
+</section>
+
+<!-- 24 -->
+<section id="deploy">
+  <h2><span class="num">24</span>الرفع على السيرفر</h2>
+  <ul>
+    <li>آخر رفعة كاملة: <code>deploy/kiosk-api-full-2026-12-07.zip</code>، وجواها <code>INSTALL.md</code>.</li>
+    <li>الـ zip فيه كل حاجة <b>ماعدا</b> <code>storage</code> و <code>.htaccess</code> و <code>.env</code>، عشان تمسح القديم وترفع الجديد من غير ما تبوّظ الإعدادات أو الملفات المرفوعة.</li>
+    <li>بعد الرفع: <code>php artisan migrate --force</code> لو فيه migrations جديدة، وتتأكد إن الـ cron شغال.</li>
+    <li><b>ملفات الثيم</b> بتترفع لوحدها من Shopify ← Edit code (أو Duplicate للثيم الأول وتجرّب عليه).</li>
+  </ul>
+</section>
+
+<!-- 25 -->
+<section id="changes">
+  <h2><span class="num">25</span>سجل التعديلات الأخيرة</h2>
+  <table>
+    <tr><th>التعديل</th><th>ليه</th><th>الملفات</th></tr>
+    <tr><td>SMS بكود الدولة (2)</td><td>خدمة الـ SMS محتاجة الرقم بالصيغة الدولية</td><td><code>KioskCheckout::smsPhone()</code></td></tr>
+    <tr><td>لوجو الإيصال + العرض</td><td>يتعدّل من Customize</td><td><code>kiosk-order-success.liquid</code></td></tr>
+    <tr><td>الكوبون بيتمسح بعد الطلب</td><td>العميل اللي بعده ميلاقيهوش</td><td><code>kiosk-checkout.js</code></td></tr>
+    <tr><td>حد الـ IP على المحاولات الغلط بس + حد لكل حساب</td><td>أكتر من كيوسك على نفس الموقع</td><td><code>VerifyShopifyAppProxy</code>، <code>AppServiceProvider</code></td></tr>
+    <tr><td>حالة <code>placing</code></td><td>منع الأوردر المتكرر لما Shopify يتأخر في الكاش</td><td><code>PlaceCheckout</code>، <code>RetryKioskWork</code>، <code>kiosk-checkout.js</code></td></tr>
+    <tr><td>الحجز عند الكاشير</td><td>الدفع المتأخر والمبلغ اللي مش متأكد</td><td><code>CardPayment</code>، <code>KioskCheckout</code>، <code>CashierDesk</code>، <code>kiosk-staff.js</code></td></tr>
+    <tr><td>مدة الكارت 90 ← 62 ثانية</td><td>المكنة بتقفل بعد حوالي 60 ثانية</td><td><code>config/kiosk.php</code></td></tr>
+    <tr><td>شيل أسماء العملاء وملفات الـ AI</td><td>الريبو Public</td><td>README، docs، <code>.gitignore</code>، <code>SoapSmsGateway</code></td></tr>
+    <tr><td>Laravel 13.45.0</td><td>ثغرات أمنية</td><td><code>composer.lock</code></td></tr>
+    <tr><td>سطور الـ Pop-up في سطر واحد</td><td>شكل أنضف، والموبايل</td><td><code>kiosk-menu.css</code>، <code>kiosk-menu.js</code></td></tr>
+    <tr><td>إعدادات شاشة اللمس</td><td>تتحكم فيها من Theme settings</td><td><code>kiosk-role-guard.liquid</code>، <code>kiosk-settings-schema-group.json</code></td></tr>
+    <tr><td>منع الزوم</td><td>زرار on/off</td><td>نفس الملفين</td></tr>
+    <tr><td>Keep this section at the top</td><td>تثبيت البانر واللوجو بالترتيب</td><td><code>kiosk-sticky-section.liquid</code>، البانر، <code>brand-logo.liquid</code></td></tr>
+    <tr><td><s>زرار Cancel للمكنة</s></td><td>اتلغى بقرار منك</td><td>Mockup بس، مفيش كود</td></tr>
+  </table>
+</section>
+
+<!-- 26 -->
+<section id="map">
+  <h2><span class="num">26</span>خريطة الملفات</h2>
+  <div class="grid2">
+    <div class="card"><h4>Laravel</h4><ul>
+      <li><code>Http/Middleware/VerifyShopifyAppProxy.php</code>: الباب الوحيد</li>
+      <li><code>Http/Middleware/EnsureKioskRole.php</code>: الدور</li>
+      <li><code>Http/Controllers/Api/Kiosk/*</code>: session، quote، checkouts</li>
+      <li><code>Http/Controllers/Api/Staff/*</code>: الكاشير والمطبخ</li>
+      <li><code>Http/Requests/*</code>: التحقق من المدخلات</li>
+      <li><code>Http/Resources/*</code>: شكل الـ JSON</li>
+      <li><code>Services/Shopify/*</code>: التوقيع، Admin، Storefront، إجراءات الأوردر</li>
+      <li><code>Services/Checkout/*</code>: التسعير، الكوبون، الطلب، الكارت، أوردر Shopify</li>
+      <li><code>Services/Paymob/*</code>: المكنة</li>
+      <li><code>Services/Staff/*</code>: CashierDesk، KitchenBoard</li>
+      <li><code>Services/Sms/SoapSmsGateway.php</code></li>
+      <li><code>Jobs/SendCheckoutSms.php</code></li>
+      <li><code>Console/Commands/*</code>: kiosk:add، list، retry</li>
+      <li><code>Enums/*</code>: الحالات والأدوار</li>
+      <li><code>Support/*</code>: Money، CouponCode، BuyerIp</li>
+      <li><code>config/kiosk.php</code>: كل إعدادات الكيوسك</li>
+    </ul></div>
+    <div class="card"><h4>الثيم (shopify-theme/)</h4><ul>
+      <li><code>sections/kiosk-checkout-*.liquid</code>: سكشنات الشيك أوت</li>
+      <li><code>sections/kiosk-menu*.liquid</code>: المنيو</li>
+      <li><code>sections/kiosk-order-success.liquid</code>: النجاح والإيصال</li>
+      <li><code>sections/kiosk-login.liquid</code>: الدخول</li>
+      <li><code>sections/kiosk-cashier*.liquid</code>: الكاشير والسجل</li>
+      <li><code>sections/kiosk-order-management.liquid</code>: المطبخ</li>
+      <li><code>sections/kiosk-account-guard.liquid</code>: منع التسجيل</li>
+      <li><code>snippets/kiosk-role-guard.liquid</code>: الحارس + إعدادات اللمس</li>
+      <li><code>snippets/kiosk-sticky-section.liquid</code>: التثبيت فوق</li>
+      <li><code>snippets/kiosk-payment-dialogs.liquid</code>: نوافذ الدفع</li>
+      <li><code>snippets/kiosk-menu-*.liquid</code>: كروت وPop-up المنيو</li>
+      <li><code>snippets/kiosk-staff-*.liquid</code>: بار الموظفين، Start، Full screen</li>
+      <li><code>snippets/kiosk-floating-cart.liquid</code>، <code>kiosk-icon.liquid</code></li>
+      <li><code>assets/kiosk-*.js / .css</code></li>
+      <li><code>config/kiosk-settings-schema-group.json</code></li>
+      <li><code>templates/page.kiosk-*.json</code></li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>ملف شرح داخلي، مش متضاف في Git (فولدر deploy/) · آخر تحديث: 7 ديسمبر 2026</footer>
+</main>
+</div>
+</body>
+</html>
