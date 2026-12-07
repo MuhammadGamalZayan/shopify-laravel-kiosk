@@ -248,6 +248,7 @@
           const quantity = this.picked.get(variant.id) || 0;
           const soldOut = !variant.available;
           const row = element('div', 'kiosk-pick__row');
+          row.classList.toggle('is-single', this.isSingle());
           row.classList.toggle('is-picked', quantity > 0);
           row.classList.toggle('is-sold-out', soldOut);
 

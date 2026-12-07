@@ -133,6 +133,10 @@ signed-in customer is (`/apps/kiosk/session` → `role`). No user or password is
 3. The cashier and kitchen top bars have **Log out**: it signs out on Shopify and the guard
    brings the screen back to the login page. The kiosk has no Log out button.
 
+On the **kiosk** account every page also behaves like a touch screen: no scrollbars (pages
+still scroll), and a long press or right click doesn't select or copy text, save or drag a
+picture, or open a menu (typing fields still work).
+
 The answer is remembered in the browser tab for 10 minutes, so pages don't wait for Laravel
 each time (a changed role applies after that, or after signing out and in). If Laravel can't
 be reached the page is shown; the guard only picks the page, Laravel still refuses any

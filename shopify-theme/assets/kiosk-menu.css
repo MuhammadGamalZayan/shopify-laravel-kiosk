@@ -141,15 +141,22 @@
   font-size: 20px; font-weight: 700;
   color: var(--kiosk-ink-strong);
 }
+/* One line per variant, with or without options: tick (fixed) | name (takes the rest,
+   wraps if long) | price (its own width) | quantity (room kept for the stepper, so a row
+   doesn't jump when it is ticked). */
 .kiosk-pick__row {
+  --kiosk-pick-check: 44px;
+  --kiosk-pick-qty: 160px;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 120px 190px;
+  grid-template-columns: var(--kiosk-pick-check) minmax(0, 1fr) auto var(--kiosk-pick-qty);
   align-items: center;
-  gap: 12px;
+  column-gap: 16px;
   min-height: 68px;
   padding: 6px 12px;
   border-radius: 14px;
 }
+/* A product without options has no tick box: the name starts at the edge. */
+.kiosk-pick__row.is-single { grid-template-columns: minmax(0, 1fr) auto var(--kiosk-pick-qty); }
 .kiosk-pick__row.is-picked { background: #FDF3E8; }
 .kiosk-pick__check {
   width: 44px; height: 44px;
@@ -163,13 +170,13 @@
 .kiosk-pick__check[aria-checked="true"] { border-color: var(--kiosk-primary); background: var(--kiosk-primary); color: #FFFFFF; }
 .kiosk-pick__check:disabled { border-color: #E4D6C8; background: var(--kiosk-page-bg); cursor: not-allowed; }
 .kiosk-pick__check:focus-visible { outline: 3px solid var(--kiosk-ink); outline-offset: 3px; }
-.kiosk-pick__label { display: flex; flex-direction: column; }
-.kiosk-pick__name { font-size: 20px; font-weight: 600; }
+.kiosk-pick__label { display: flex; flex-direction: column; min-width: 0; }
+.kiosk-pick__name { font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
 .kiosk-pick__sold-out { font-size: 14px; font-weight: 600; color: #8E7D6D; }
-.kiosk-pick__price { font-size: 19px; font-weight: 600; text-align: right; }
+.kiosk-pick__price { font-size: 19px; font-weight: 600; text-align: right; white-space: nowrap; }
 .kiosk-pick__row.is-sold-out .kiosk-pick__name,
 .kiosk-pick__row.is-sold-out .kiosk-pick__price { color: #8E7D6D; text-decoration: line-through; }
-.kiosk-pick__qty { display: flex; justify-content: flex-end; }
+.kiosk-pick__qty { display: flex; justify-content: flex-end; min-width: 0; }
 .kiosk-pick__qty .kiosk-stepper { gap: 8px; padding: 4px; }
 .kiosk-pick__qty .kiosk-stepper__button { width: 48px; height: 48px; font-size: 26px; }
 .kiosk-pick__qty .kiosk-stepper__value { min-width: 32px; font-size: 22px; }
@@ -195,7 +202,33 @@
   .kiosk-menu__main { padding: 20px 16px 120px; }
   .kiosk-menu__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kiosk-pick__head, .kiosk-pick__body, .kiosk-pick__actions { padding-left: 20px; padding-right: 20px; }
-  .kiosk-pick__row { grid-template-columns: 52px minmax(0, 1fr) auto; }
-  .kiosk-pick__qty { grid-column: 2 / -1; justify-content: flex-start; }
+  /* Still one line: smaller tick, text and stepper. */
+  .kiosk-pick__row { --kiosk-pick-check: 36px; --kiosk-pick-qty: 128px; column-gap: 10px; padding: 6px 8px; }
+  .kiosk-pick__check { width: 36px; height: 36px; border-width: 2px; }
+  .kiosk-pick__check svg { width: 20px; height: 20px; }
+  .kiosk-pick__name { font-size: 17px; }
+  .kiosk-pick__price { font-size: 16px; }
+  .kiosk-pick__qty .kiosk-stepper { gap: 4px; padding: 3px; }
+  .kiosk-pick__qty .kiosk-stepper__button { width: 40px; height: 40px; font-size: 22px; }
+  .kiosk-pick__qty .kiosk-stepper__value { min-width: 26px; font-size: 18px; }
   .kiosk-pick__actions { grid-template-columns: 1fr; }
+}
+
+/* Phones: the price moves under the name, so the name keeps its room;
+   tick, text and stepper still share one line. */
+@media (max-width: 599px) {
+  .kiosk-pick__row {
+    grid-template-columns: var(--kiosk-pick-check) minmax(0, 1fr) auto;
+    grid-template-areas: "check name qty" "check price qty";
+    row-gap: 2px;
+  }
+  .kiosk-pick__row.is-single {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name qty" "price qty";
+  }
+  .kiosk-pick__check { grid-area: check; }
+  .kiosk-pick__label { grid-area: name; align-self: end; }
+  .kiosk-pick__price { grid-area: price; align-self: start; text-align: left; }
+  .kiosk-pick__qty { grid-area: qty; }
+  .kiosk-pick__row:not(.is-picked) .kiosk-pick__qty { display: none; }
 }
