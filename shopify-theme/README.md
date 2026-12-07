@@ -21,7 +21,7 @@ API contract: [`../docs/kiosk-checkout-api.md`](../docs/kiosk-checkout-api.md).
 | `snippets/kiosk-payment-dialogs.liquid` | Processing / card machine / error dialogs |
 | `snippets/kiosk-sticky-section.liquid` | "Keep this section at the top" for any section (the banner, or a theme section such as Brand logo: add the render line and the checkbox to it); sticky sections stack in page order |
 | `snippets/kiosk-icon.liquid` | Inline icons |
-| `snippets/kiosk-floating-cart.liquid` | Floating cart button on every page except `/pages/checkouts` and `/pages/order-success`; opens the Glozin cart drawer. Add `{% render 'kiosk-floating-cart' %}` before `</body>` in `layout/theme.liquid` |
+| `snippets/kiosk-floating-cart.liquid` | Floating cart button on every page except `/pages/checkouts` and `/pages/order-success`; opens the Glozin cart drawer; added items fly into it (product picture animation). Add `{% render 'kiosk-floating-cart' %}` before `</body>` in `layout/theme.liquid` |
 | `snippets/kiosk-login-guard.liquid` | Rendered by every kiosk section; renders `kiosk-role-guard` |
 | `snippets/kiosk-role-guard.liquid` | Sends each account to its pages (see "Login and screens per account") |
 | `templates/page.kiosk-order-success.json` + `sections/kiosk-order-success.liquid` | Order placed: number, items, total, instruction, print, back to the menu |

@@ -12,6 +12,13 @@
 
   The count follows the cart: it re-reads /cart.js after any cart add/change/update/clear
   made on the page (theme or kiosk scripts), and when the page comes back from history.
+
+  Fly to cart: when something is added (any /cart/add request that succeeds: the kiosk
+  menu pop-up, the theme's buttons, a product page), a copy of the product's picture
+  shrinks and flies from where it was to this button, which then gives a small bounce.
+  The picture is the one nearest to the button that was pressed (the pop-up's picture,
+  or the product card's). No picture found → only the bounce. Skipped when the visitor's
+  device asks for reduced motion, and when the button is hidden.
 {%- endcomment -%}
 {%- liquid
   assign hide_on_handles = 'checkouts,order-success' | split: ','
@@ -62,6 +69,16 @@
       font: 700 18px/1 system-ui, sans-serif;
     }
     .kiosk-fab__count[hidden] { display: none; }
+    .kiosk-fly {
+      position: fixed;
+      z-index: 2147483000;
+      margin: 0;
+      object-fit: cover;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(59, 42, 27, 0.3);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
     [dir='rtl'] .kiosk-fab { right: auto; left: 32px; }
     [dir='rtl'] .kiosk-fab__count { right: auto; left: -4px; }
     @media (max-width: 767px) {
@@ -114,13 +131,95 @@
           .then((cart) => setCount(cart.item_count))
           .catch(() => {});
 
-      // Re-read the cart after any cart change made through fetch (theme or kiosk scripts).
+      /* ---------- Fly to cart ---------- */
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let lastPress = null; // { picture, at }: the product picture near the last button pressed
+
+      /** The closest visible picture around the pressed element (its pop-up or product card). */
+      const pictureNear = (target) => {
+        for (let node = target; node && node !== document.body; node = node.parentElement) {
+          const picture = [...node.querySelectorAll('img')].find((img) => {
+            const box = img.getBoundingClientRect();
+            return box.width >= 40 && box.height >= 40 && (img.currentSrc || img.src);
+          });
+          if (picture) return picture;
+        }
+        return null;
+      };
+
+      // Remember the picture before the click handler closes a pop-up or redraws a card.
+      document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-kiosk-fab]')) return;
+        const picture = pictureNear(event.target);
+        lastPress = picture
+          ? { src: picture.currentSrc || picture.src, box: picture.getBoundingClientRect(), at: Date.now() }
+          : { src: null, box: null, at: Date.now() };
+      }, true);
+
+      const bounce = () => {
+        if (reducedMotion || !fab.animate) return;
+        fab.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(0.95)' }, { transform: 'scale(1)' }],
+          { duration: 450, easing: 'ease-out' }
+        );
+      };
+
+      const flyToCart = () => {
+        const press = lastPress && Date.now() - lastPress.at < 15000 ? lastPress : null;
+        lastPress = null;
+        if (fab.classList.contains('is-hidden') || getComputedStyle(fab).display === 'none') return;
+        if (reducedMotion || !press || !press.src || !document.body.animate) return bounce();
+
+        const from = press.box;
+        const to = fab.getBoundingClientRect();
+        const size = Math.min(Math.max(from.width, from.height), 220);
+        const startX = from.left + from.width / 2 - size / 2;
+        const startY = from.top + from.height / 2 - size / 2;
+        const moveX = to.left + to.width / 2 - (startX + size / 2);
+        const moveY = to.top + to.height / 2 - (startY + size / 2);
+        const endScale = Math.max(to.width * 0.45, 24) / size;
+
+        const flyer = document.createElement('img');
+        flyer.className = 'kiosk-fly';
+        flyer.src = press.src;
+        flyer.alt = '';
+        flyer.setAttribute('aria-hidden', 'true');
+        Object.assign(flyer.style, { left: startX + 'px', top: startY + 'px', width: size + 'px', height: size + 'px' });
+        document.body.appendChild(flyer);
+
+        // Shrinks a little first, then flies in an arc (up, then down into the button) and shrinks to a dot.
+        const flight = flyer.animate(
+          [
+            { transform: 'translate(0, 0) scale(1)', opacity: 1, borderRadius: '18px', offset: 0 },
+            { transform: 'translate(0, 0) scale(0.8)', opacity: 1, borderRadius: '24px', offset: 0.15 },
+            { transform: `translate(${moveX * 0.5}px, ${moveY * 0.5 - 120}px) scale(${(0.8 + endScale) / 2})`, opacity: 0.95, borderRadius: '50%', offset: 0.55 },
+            { transform: `translate(${moveX}px, ${moveY}px) scale(${endScale})`, opacity: 0.4, borderRadius: '50%', offset: 1 },
+          ],
+          { duration: 850, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }
+        );
+        const land = () => {
+          flyer.remove();
+          bounce();
+        };
+        flight.onfinish = land;
+        flight.oncancel = land;
+      };
+
+      // Re-read the cart after any cart change made through fetch (theme or kiosk scripts);
+      // a successful add also plays the fly-to-cart animation.
       const CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
+      const CART_ADD = /\/cart\/add(\.js)?(\?|$)/;
       const originalFetch = window.fetch;
       window.fetch = function (...args) {
         const request = originalFetch.apply(this, args);
         const url = typeof args[0] === 'string' ? args[0] : args[0] && args[0].url;
-        if (url && CART_CHANGE.test(url)) request.then(() => refreshCount(), () => {});
+        if (url && CART_CHANGE.test(url)) {
+          request.then((response) => {
+            refreshCount();
+            if (response && response.ok && CART_ADD.test(url)) flyToCart();
+          }, () => {});
+        }
         return request;
       };
 
