@@ -24,7 +24,7 @@
 >
 <kiosk-menu
   class="kiosk-menu{% unless section.settings.show_nav %} kiosk-menu--no-nav{% endunless %}"
-  style="--kiosk-menu-columns: {{ section.settings.columns | default: 4 }};"
+  style="--kiosk-menu-columns: {{ section.settings.columns | default: 4 }}; --kiosk-menu-card-radius: {% if section.settings.card_rounded %}{{ section.settings.card_radius }}px{% else %}0{% endif %};"
   data-money-format="{{ shop.money_format | strip_html | escape }}"
   data-label-add="{{ section.settings.label_add | escape }}"
   data-label-none="{{ section.settings.label_none | escape }}"
@@ -102,6 +102,8 @@
       { "value": "4", "label": "4" },
       { "value": "5", "label": "5" }
     ], "info": "On screens 900 px and wider; phones always show 2." },
+    { "type": "checkbox", "id": "card_rounded", "label": "Rounded product cards", "default": true, "info": "Off: square corners." },
+    { "type": "range", "id": "card_radius", "label": "Corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 20 },
     { "type": "collection_list", "id": "collections", "label": "Collections in the sidebar", "limit": 30, "info": "Shown in this order. 24 products load at a time." },
     { "type": "text", "id": "nav_label", "label": "Sidebar heading", "default": "MENU" },
     { "type": "header", "content": "Top bar" },
