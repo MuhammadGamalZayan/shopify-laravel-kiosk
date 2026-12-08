@@ -245,3 +245,11 @@
   .kiosk-pick__qty { grid-area: qty; }
   .kiosk-pick__row:not(.is-picked) .kiosk-pick__qty { display: none; }
 }
+
+/* ---------- Theme minicart above the menu ---------- */
+#minicart_wrapper {
+  z-index:235;
+}
+.overlayminicart {
+  z-index:230;
+}
