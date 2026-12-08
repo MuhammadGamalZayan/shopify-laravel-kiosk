@@ -55,7 +55,7 @@
 .kiosk-menu__collection:focus-visible { outline: 3px solid var(--kiosk-ink); outline-offset: 2px; }
 
 /* ---------- Products ---------- */
-.kiosk-menu__main { flex: 1; min-width: 0; padding: 28px 36px 140px; box-sizing: border-box; }
+.kiosk-menu__main { flex: 1; min-width: 0; padding:  0 28px; box-sizing: border-box; }
 .kiosk-menu__panel[hidden] { display: none; }
 .kiosk-menu__panel > .kiosk-spinner { display: block; margin: 80px auto; }
 .kiosk-menu__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
@@ -125,6 +125,18 @@
 .kiosk-pick__media img { width: 100%; height: 100%; object-fit: cover; }
 .kiosk-pick__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .kiosk-pick__title { margin: 0; font-size: 32px; font-weight: 700; color: var(--kiosk-ink); }
+/* Product description: under the picture and title, scrolls by itself when long so the
+   choices below stay in view. */
+.kiosk-pick__description {
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 0 40px 16px;
+  font-size: 17px; line-height: 1.5;
+  color: var(--kiosk-ink-soft);
+}
+.kiosk-pick__description > :first-child { margin-top: 0; }
+.kiosk-pick__description > :last-child { margin-bottom: 0; }
+.kiosk-pick__description img { max-width: 100%; height: auto; }
 .kiosk-pick__body {
   flex: 1;
   overflow-y: auto;
@@ -202,6 +214,7 @@
   .kiosk-menu__main { padding: 20px 16px 120px; }
   .kiosk-menu__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kiosk-pick__head, .kiosk-pick__body, .kiosk-pick__actions { padding-left: 20px; padding-right: 20px; }
+  .kiosk-pick__description { margin-left: 20px; margin-right: 20px; }
   /* Still one line: smaller tick, text and stepper. */
   .kiosk-pick__row { --kiosk-pick-check: 36px; --kiosk-pick-qty: 128px; column-gap: 10px; padding: 6px 8px; }
   .kiosk-pick__check { width: 36px; height: 36px; border-width: 2px; }

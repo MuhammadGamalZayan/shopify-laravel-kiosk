@@ -132,6 +132,7 @@
       this.mediaEl = dialog.querySelector('[data-kiosk-pick-media]');
       this.titleEl = dialog.querySelector('[data-kiosk-pick-title]');
       this.bodyEl = dialog.querySelector('[data-kiosk-pick-body]');
+      this.descriptionEl = dialog.querySelector('[data-kiosk-pick-description]');
       this.errorEl = dialog.querySelector('[data-kiosk-pick-error]');
       this.addButton = dialog.querySelector('[data-kiosk-pick-add]');
 
@@ -157,6 +158,7 @@
       this.showError('');
       this.titleEl.textContent = returnFocus ? returnFocus.querySelector('.kiosk-menu-card__title')?.textContent || '' : '';
       this.mediaEl.replaceChildren();
+      this.renderDescription('');
       this.bodyEl.replaceChildren(element('span', 'kiosk-spinner'));
       this.renderAddButton();
       if (!this.dialog.open) this.dialog.showModal();
@@ -190,6 +192,29 @@
       if (this.busy) return;
       if (this.dialog.open) this.dialog.close();
       if (this.returnFocus && this.returnFocus.isConnected) this.returnFocus.focus();
+    }
+
+    /**
+     * The product description (HTML from the product admin) under the heading. Parsed off-page,
+     * so nothing in it runs; scripts, frames, forms, inline handlers and javascript: links are dropped.
+     */
+    renderDescription(html) {
+      if (!this.descriptionEl) return;
+      const doc = new DOMParser().parseFromString(html || '', 'text/html');
+      doc.body.querySelectorAll('script, style, iframe, object, embed, form, input, button, link, meta').forEach((node) => node.remove());
+      doc.body.querySelectorAll('*').forEach((node) => {
+        [...node.attributes].forEach((attribute) => {
+          const name = attribute.name.toLowerCase();
+          const value = attribute.value.trim().toLowerCase();
+          if (name.startsWith('on') || name === 'style' || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
+            node.removeAttribute(attribute.name);
+          }
+        });
+        if (node.tagName === 'A') node.removeAttribute('href'); // a kiosk shouldn't leave the menu
+      });
+      const empty = !doc.body.textContent.trim() && !doc.body.querySelector('img');
+      this.descriptionEl.replaceChildren(...(empty ? [] : doc.body.childNodes));
+      this.descriptionEl.hidden = empty;
     }
 
     isSingle() {
@@ -228,6 +253,7 @@
       const format = this.labels.moneyFormat;
 
       this.titleEl.textContent = product.title;
+      this.renderDescription(product.description);
       this.mediaEl.replaceChildren();
       const image = sizedImage(product.featured_image, 240);
       if (image) {

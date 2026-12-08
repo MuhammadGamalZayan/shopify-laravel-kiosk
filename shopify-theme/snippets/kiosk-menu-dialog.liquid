@@ -17,6 +17,10 @@
       </button>
     </div>
 
+    {%- if settings.popup_description -%}
+      <div class="kiosk-pick__description rte" data-kiosk-pick-description hidden></div>
+    {%- endif -%}
+
     <div class="kiosk-pick__body" data-kiosk-pick-body>
       <span class="kiosk-spinner" aria-hidden="true"></span>
     </div>
