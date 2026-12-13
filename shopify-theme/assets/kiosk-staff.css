@@ -132,6 +132,9 @@
 .kiosk-order__line-title { font-size: 18px; font-weight: 600; }
 .kiosk-order__line-variant { font-size: 15px; color: var(--kiosk-ink-soft); }
 .kiosk-order__line-note { font-size: 15px; font-style: italic; color: #8A4B12; }
+/* An add-on under its product (kitchen and cashier). */
+.kiosk-order__line.is-addon { padding-left: 22px; margin-top: -4px; }
+.kiosk-order__line.is-addon .kiosk-order__line-title { font-size: 16px; font-weight: 500; }
 .kiosk-order__line-price { font-size: 17px; white-space: nowrap; }
 .kiosk-order__was { font-size: 14px; color: var(--kiosk-ink-soft); }
 .kiosk-order__discount { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 700; color: var(--kiosk-success, #2F7D4A); }

@@ -24,13 +24,15 @@
 >
 <kiosk-menu
   class="kiosk-menu{% unless section.settings.show_nav %} kiosk-menu--no-nav{% endunless %}"
-  style="--kiosk-menu-columns: {{ section.settings.columns | default: 4 }}; --kiosk-menu-card-radius: {% if section.settings.card_rounded %}{{ section.settings.card_radius }}px{% else %}0{% endif %};"
+  style="--kiosk-menu-columns: {{ section.settings.columns | default: 4 }}; --kiosk-menu-card-radius: {% if section.settings.card_rounded %}{{ section.settings.card_radius }}px{% else %}0{% endif %}; --kiosk-addon-columns: {{ section.settings.addons_columns | default: 3 }};"
   data-money-format="{{ shop.money_format | strip_html | escape }}"
   data-label-add="{{ section.settings.label_add | escape }}"
   data-label-none="{{ section.settings.label_none | escape }}"
   data-label-adding="{{ section.settings.label_adding | escape }}"
   data-label-sold-out="{{ section.settings.label_sold_out | escape }}"
   data-label-quantity="{{ section.settings.label_quantity | escape }}"
+  data-label-addons="{{ section.settings.label_addons | escape }}"
+  data-variant-placeholder="{% if section.settings.variant_placeholder %}{{ section.settings.variant_placeholder | image_url: width: 160, height: 160, crop: 'center' }}{% endif %}"
   data-msg-load-error="{{ section.settings.msg_load_error | escape }}"
   data-msg-add-error="{{ section.settings.msg_add_error | escape }}"
 >
@@ -116,12 +118,15 @@
     { "type": "checkbox", "id": "remove_spacing", "label": "Remove default space between sections", "default": true },
     { "type": "header", "content": "Product pop-up" },
     { "type": "text", "id": "popup_hint", "label": "Hint under the title", "default": "Tick everything you want, then add them all at once" },
-    { "type": "checkbox", "id": "popup_description", "label": "Show the product description", "info": "Shown under the product's picture and title. Hidden when the product has no description.", "default": true },
+    { "type": "checkbox", "id": "popup_description", "label": "Show the product description", "info": "The product's own Description, under its picture and title. Hidden when the product has no description. The metafield under the title is set in Theme settings → Kiosk screens.", "default": true },
     { "type": "text", "id": "label_add", "label": "Add button", "default": "Add [count] to cart · [total]", "info": "[count] and [total] are filled in." },
     { "type": "text", "id": "label_none", "label": "Add button when nothing is ticked", "default": "Tick at least one item" },
     { "type": "text", "id": "label_adding", "label": "Add button while adding", "default": "Adding…" },
     { "type": "text", "id": "label_sold_out", "label": "Sold out", "default": "Sold out" },
     { "type": "text", "id": "label_quantity", "label": "Quantity (products without options)", "default": "Quantity" },
+    { "type": "image_picker", "id": "variant_placeholder", "label": "Picture for sizes / flavours without one", "info": "Shown next to a size or flavour in the pop-up when its variant has no picture. Empty = a plain picture icon." },
+    { "type": "select", "id": "addons_columns", "label": "Add-ons per row", "info": "Phones always show 2.", "options": [{ "value": "2", "label": "2" }, { "value": "3", "label": "3" }, { "value": "4", "label": "4" }], "default": "3" },
+    { "type": "text", "id": "label_addons", "label": "Add-ons title", "default": "Add-ons", "info": "Shown above a product's add-ons: the products picked in its Addons metafield (custom.addons)." },
     { "type": "text", "id": "label_cancel", "label": "Cancel button", "default": "Cancel" },
     { "type": "text", "id": "msg_load_error", "label": "Could not load", "default": "This couldn’t be loaded. Please try again." },
     { "type": "text", "id": "msg_add_error", "label": "Could not add", "default": "These items couldn’t be added. Please try again." }

@@ -137,6 +137,12 @@
 .kiosk-pick__description > :first-child { margin-top: 0; }
 .kiosk-pick__description > :last-child { margin-bottom: 0; }
 .kiosk-pick__description img { max-width: 100%; height: auto; }
+.kiosk-pick__description p { margin: 0 0 8px; }
+/* Metafield(s) under the title (see kiosk-menu-card.liquid). */
+.kiosk-pick__subtitle { font-size: 18px; line-height: 1.4; color: var(--kiosk-ink-strong); }
+.kiosk-pick__meta { margin: 0; }
+.kiosk-pick__meta + .kiosk-pick__meta { margin-top: 4px; }
+.kiosk-pick__meta p { margin: 0; }
 .kiosk-pick__body {
   flex: 1;
   overflow-y: auto;
@@ -160,7 +166,8 @@
   --kiosk-pick-check: 44px;
   --kiosk-pick-qty: 160px;
   display: grid;
-  grid-template-columns: var(--kiosk-pick-check) minmax(0, 1fr) auto var(--kiosk-pick-qty);
+  --kiosk-pick-thumb: 64px;
+  grid-template-columns: var(--kiosk-pick-check) var(--kiosk-pick-thumb) minmax(0, 1fr) auto var(--kiosk-pick-qty);
   align-items: center;
   column-gap: 16px;
   min-height: 68px;
@@ -170,6 +177,17 @@
 /* A product without options has no tick box: the name starts at the edge. */
 .kiosk-pick__row.is-single { grid-template-columns: minmax(0, 1fr) auto var(--kiosk-pick-qty); }
 .kiosk-pick__row.is-picked { background: #FDF3E8; }
+/* The size / flavour's picture (or the placeholder). */
+.kiosk-pick__thumb {
+  width: var(--kiosk-pick-thumb); height: var(--kiosk-pick-thumb);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--kiosk-beige);
+  color: var(--kiosk-brown-soft);
+}
+.kiosk-pick__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.kiosk-pick__row.is-sold-out .kiosk-pick__thumb { opacity: .5; }
 .kiosk-pick__check {
   width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
@@ -192,6 +210,43 @@
 .kiosk-pick__qty .kiosk-stepper { gap: 8px; padding: 4px; }
 .kiosk-pick__qty .kiosk-stepper__button { width: 48px; height: 48px; font-size: 26px; }
 .kiosk-pick__qty .kiosk-stepper__value { min-width: 32px; font-size: 22px; }
+/* Add-ons of one ticked piece, right under its row: a title, then a tile per add-on
+   (picture, name, +price, − count +). */
+.kiosk-pick__addons {
+  margin: 2px 0 10px 60px;
+  padding: 14px 16px 16px;
+  border-left: 3px solid var(--kiosk-primary);
+  border-radius: 0 14px 14px 0;
+  background: #FFFAF4;
+}
+.kiosk-pick__addons-title { margin: 0 0 12px; font-size: 17px; font-weight: 700; color: var(--kiosk-ink-strong); }
+.kiosk-pick__addon-list {
+  display: grid;
+  /* Add-ons per row: the section's "Add-ons per row" (2, 3 or 4). */
+  grid-template-columns: repeat(var(--kiosk-addon-columns, 3), minmax(0, 1fr));
+  gap: 14px;
+}
+.kiosk-pick__addon {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 10px 14px;
+  border: 2px solid var(--kiosk-line);
+  border-radius: 16px;
+  text-align: center;
+}
+.kiosk-pick__addon.is-picked { border-color: var(--kiosk-primary); background: #FDF3E8; }
+.kiosk-pick__addon.is-sold-out { opacity: .55; }
+.kiosk-pick__addon-media {
+  width: 96px; height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--kiosk-beige);
+}
+.kiosk-pick__addon-media img { width: 100%; height: 100%; object-fit: cover; }
+.kiosk-pick__addon-name { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.kiosk-pick__addon-price { font-size: 16px; font-weight: 600; color: var(--kiosk-ink-strong); }
+.kiosk-pick__addon .kiosk-stepper { gap: 6px; padding: 4px; }
+.kiosk-pick__addon .kiosk-stepper__button { width: 44px; height: 44px; font-size: 24px; }
+.kiosk-pick__addon .kiosk-stepper__value { min-width: 28px; font-size: 20px; }
 .kiosk-pick__error { margin: 0 40px 12px; }
 .kiosk-pick__actions {
   display: grid; grid-template-columns: 1fr 2fr; gap: 16px;
@@ -215,8 +270,10 @@
   .kiosk-menu__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kiosk-pick__head, .kiosk-pick__body, .kiosk-pick__actions { padding-left: 20px; padding-right: 20px; }
   .kiosk-pick__description { margin-left: 20px; margin-right: 20px; }
+  .kiosk-pick__addons { margin-left: 12px; padding: 12px; }
+  .kiosk-pick__addon-list { gap: 10px; }
   /* Still one line: smaller tick, text and stepper. */
-  .kiosk-pick__row { --kiosk-pick-check: 36px; --kiosk-pick-qty: 128px; column-gap: 10px; padding: 6px 8px; }
+  .kiosk-pick__row { --kiosk-pick-check: 36px; --kiosk-pick-thumb: 48px; --kiosk-pick-qty: 128px; column-gap: 10px; padding: 6px 8px; }
   .kiosk-pick__check { width: 36px; height: 36px; border-width: 2px; }
   .kiosk-pick__check svg { width: 20px; height: 20px; }
   .kiosk-pick__name { font-size: 17px; }
@@ -231,8 +288,8 @@
    tick, text and stepper still share one line. */
 @media (max-width: 599px) {
   .kiosk-pick__row {
-    grid-template-columns: var(--kiosk-pick-check) minmax(0, 1fr) auto;
-    grid-template-areas: "check name qty" "check price qty";
+    grid-template-columns: var(--kiosk-pick-check) var(--kiosk-pick-thumb) minmax(0, 1fr) auto;
+    grid-template-areas: "check thumb name qty" "check thumb price qty";
     row-gap: 2px;
   }
   .kiosk-pick__row.is-single {
@@ -240,10 +297,12 @@
     grid-template-areas: "name qty" "price qty";
   }
   .kiosk-pick__check { grid-area: check; }
+  .kiosk-pick__thumb { grid-area: thumb; }
   .kiosk-pick__label { grid-area: name; align-self: end; }
   .kiosk-pick__price { grid-area: price; align-self: start; text-align: left; }
   .kiosk-pick__qty { grid-area: qty; }
   .kiosk-pick__row:not(.is-picked) .kiosk-pick__qty { display: none; }
+  .kiosk-pick__addon-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- Theme minicart above the menu ---------- */

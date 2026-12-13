@@ -218,6 +218,10 @@
 .kiosk-line__total { font-size: 24px; font-weight: 700; color: var(--kiosk-ink); }
 .kiosk-line__was { font-size: 17px; color: var(--kiosk-ink-soft); }
 .kiosk-line.has-discount .kiosk-line__total { color: var(--kiosk-success); }
+/* An add-on under its product (nested cart line): indented, smaller picture. */
+.kiosk-line--addon { margin-inline-start: 56px; }
+.kiosk-line--addon { grid-template-columns: 72px minmax(0, 1fr) 210px 150px 64px; padding-block: 12px; }
+@media (min-width: 900px) { .kiosk-line--addon .kiosk-line__media { width: 72px; height: 72px; } }
 .kiosk-line__deal {
   margin: 4px 0 0;
   display: inline-flex; align-self: flex-start;
@@ -473,6 +477,27 @@
 
 /* ---------- Change flavour / size dialog ---------- */
 .kiosk-variant-dialog { width: min(860px, calc(100vw - 48px)); }
+/* Add-ons dialog: a tile per add-on (picture, name, +price, − count +). */
+.kiosk-addons-dialog .kiosk-dialog__body { max-height: calc(100vh - 48px); overflow-y: auto; }
+/* Add-ons per row: the items section's "Add-ons per row" (2, 3 or 4); phones 2. */
+.kiosk-addon-list { display: grid; grid-template-columns: repeat(var(--kiosk-addon-columns, 3), minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 599px) { .kiosk-addon-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.kiosk-addon {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 10px 14px;
+  border: 2px solid var(--kiosk-line);
+  border-radius: 16px;
+  text-align: center;
+}
+.kiosk-addon.is-picked { border-color: var(--kiosk-primary); background: #FDF3E8; }
+.kiosk-addon.is-sold-out { opacity: .55; }
+.kiosk-addon__media { width: 96px; height: 96px; border-radius: 12px; overflow: hidden; background: var(--kiosk-beige); }
+.kiosk-addon__media img { width: 100%; height: 100%; object-fit: cover; }
+.kiosk-addon__name { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.kiosk-addon__price { font-size: 16px; font-weight: 600; color: var(--kiosk-ink-strong); }
+.kiosk-addon .kiosk-stepper { gap: 6px; padding: 4px; }
+.kiosk-addon .kiosk-stepper__button { width: 44px; height: 44px; font-size: 24px; }
+.kiosk-addon .kiosk-stepper__value { min-width: 28px; font-size: 20px; }
 .kiosk-variant { align-items: stretch; gap: 28px; text-align: left; padding: 40px 48px; }
 .kiosk-variant__head { display: flex; align-items: center; gap: 24px; }
 .kiosk-variant__media {
@@ -608,6 +633,10 @@
 }
 .kiosk-success__line > div { display: flex; flex-direction: column; gap: 4px; }
 .kiosk-success__line .kiosk-muted { font-size: 16px; }
+/* An add-on under its product: indented, a little smaller, no line between them. */
+.kiosk-success__line:has(+ .kiosk-success__line.is-addon) { border-bottom: 0; padding-bottom: 4px; }
+.kiosk-success__line.is-addon { padding-left: 28px; padding-top: 4px; }
+.kiosk-success__line.is-addon strong { font-size: .9em; font-weight: 600; }
 .kiosk-success__row { display: flex; justify-content: space-between; align-items: baseline; }
 .kiosk-success__row[hidden] { display: none; }
 .kiosk-success__price { white-space: nowrap; text-align: right; }
@@ -646,6 +675,8 @@
 .kiosk-receipt__row[hidden] { display: none; }
 .kiosk-receipt__row span:last-child { white-space: nowrap; }
 .kiosk-receipt__line { display: flex; flex-direction: column; }
+/* An add-on under its product (on the receipt, also the cashier's). */
+.kiosk-receipt__line.is-addon { padding-left: 12px; }
 .kiosk-receipt__sub { padding-left: 2ch; }
 .kiosk-receipt__total { font-size: 15px; font-weight: 700; }
 .kiosk-receipt [hidden] { display: none !important; }

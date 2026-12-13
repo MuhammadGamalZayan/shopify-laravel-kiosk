@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\PaymentMethod;
 use App\Http\Resources\Concerns\PresentsPrices;
 use App\Models\KioskCheckout;
+use App\Support\OrderLines;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -57,8 +58,9 @@ class KioskCheckoutResource extends JsonResource
                 'variant_title' => $line['variant_title'],
                 'quantity' => $line['quantity'],
                 'note' => $line['note'],
+                'is_addon' => $line['is_addon'],
                 ...$this->linePrices($line),
-            ], $this->lines),
+            ], OrderLines::forDisplay($this->lines)),
             'tax' => $this->order_tax ? $this->money($this->order_tax) : null,
             ...$this->orderPrices(),
         ];

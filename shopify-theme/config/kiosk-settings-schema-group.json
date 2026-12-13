@@ -94,6 +94,17 @@
       "label": "Warning button",
       "default": "Continue shopping",
       "info": "Closes the warning, like a touch anywhere on the screen."
+    },
+    {
+      "type": "header",
+      "content": "Menu pop-up"
+    },
+    {
+      "type": "text",
+      "id": "kiosk_menu_subtitle_metafield",
+      "label": "Metafield under the title",
+      "default": "custom.custom_description",
+      "info": "The product metafield shown under the product's title in the pop-up, as namespace.key (e.g. custom.custom_description), from Settings → Custom data → Products. Empty: nothing is shown there."
     }
   ]
 }

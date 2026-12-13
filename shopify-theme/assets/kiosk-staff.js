@@ -129,6 +129,11 @@
     return parts.join(' · ');
   }
 
+  /** "+ " in front of an add-on, which the API lists right under its product. */
+  function addonMark(line) {
+    return line.is_addon ? '+ ' : '';
+  }
+
   /* Discounts (coupons, automatic discounts, free gifts). Older orders have none. */
 
   const hasDiscount = (order) => Boolean(order.discount_total && order.discount_total.amount > 0 && order.discounts);
@@ -330,9 +335,9 @@
         'ul',
         { class: 'kiosk-order__lines', role: 'list' },
         order.lines.map((line) =>
-          h('li', { class: 'kiosk-order__line' }, [
+          h('li', { class: `kiosk-order__line${line.is_addon ? ' is-addon' : ''}` }, [
             h('div', { class: 'kiosk-order__line-main' }, [
-              h('span', { class: 'kiosk-order__line-title', text: `${line.quantity} × ${line.title}` }),
+              h('span', { class: 'kiosk-order__line-title', text: `${addonMark(line)}${line.quantity} × ${line.title}` }),
               variantText(line) && h('span', { class: 'kiosk-order__line-variant', text: variantText(line) }),
               line.note && h('span', { class: 'kiosk-order__line-note', text: line.note }),
             ]),
@@ -561,9 +566,9 @@
 
       receipt.querySelector('[data-receipt-lines]').replaceChildren(
         ...order.lines.map((line) =>
-          h('div', { class: 'kiosk-receipt__line' }, [
+          h('div', { class: `kiosk-receipt__line${line.is_addon ? ' is-addon' : ''}` }, [
             h('div', { class: 'kiosk-receipt__row' }, [
-              h('span', { text: `${line.quantity} ${line.title}` }),
+              h('span', { text: `${addonMark(line)}${line.quantity} ${line.title}` }),
               linePrice(line),
             ]),
             variantText(line) && h('span', { class: 'kiosk-receipt__sub', text: variantText(line) }),
@@ -1042,7 +1047,7 @@
 
     row(order) {
       const kind = order.closed === 'completed' ? paidKind(order) : order.closed;
-      const items = order.lines.map((line) => `${line.quantity} × ${line.title}`).join(' · ');
+      const items = order.lines.map((line) => `${addonMark(line)}${line.quantity} × ${line.title}`).join(' · ');
       return h('div', { class: `kiosk-history__row${order.closed === 'completed' ? '' : ' is-closed-off'}`, role: 'row' }, [
         h('div', { class: 'kiosk-history__cell kiosk-history__order', role: 'cell' }, [
           h('span', { class: 'kiosk-history__number', text: order.number }),

@@ -544,6 +544,196 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Add-ons dialog (one piece of a product with add-ons)                */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * The add-ons of one cart line: a tile per add-on (picture, name, +price, − count +),
+   * starting from the add-ons already under the line. Saving hands the choice to
+   * <kiosk-cart>, which re-adds the piece with them (see saveAddons).
+   */
+  class AddonsPicker {
+    constructor(dialog, onSave) {
+      this.dialog = dialog;
+      this.onSave = onSave;
+      this.saving = false;
+
+      this.mediaEl = dialog.querySelector('[data-kiosk-addons-media]');
+      this.titleEl = dialog.querySelector('[data-kiosk-addons-title]');
+      this.subtitleEl = dialog.querySelector('[data-kiosk-addons-subtitle]');
+      this.listEl = dialog.querySelector('[data-kiosk-addons-list]');
+      this.errorEl = dialog.querySelector('[data-kiosk-addons-error]');
+      this.saveButton = dialog.querySelector('[data-kiosk-addons-save]');
+
+      dialog.querySelectorAll('[data-kiosk-addons-close]').forEach((button) =>
+        button.addEventListener('click', () => this.close())
+      );
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        this.close();
+      });
+      this.saveButton.addEventListener('click', () => this.save());
+      this.listEl.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-addon]');
+        if (button && !button.disabled && !this.saving) this.step(Number(button.dataset.addon), Number(button.dataset.step), button);
+      });
+    }
+
+    open({ data, line, returnFocus }) {
+      this.data = data;
+      this.line = line;
+      this.returnFocus = returnFocus;
+      this.start = new Map(Object.entries(data.current || {}).map(([id, count]) => [Number(id), Number(count)]));
+      this.chosen = new Map(this.start);
+
+      this.showError('');
+      this.setSaving(false);
+      if (!this.dialog.open) this.dialog.showModal();
+      this.listEl.querySelector('[data-step="1"]:not(:disabled)')?.focus();
+    }
+
+    close() {
+      if (this.saving) return;
+      if (this.dialog.open) this.dialog.close();
+      if (this.returnFocus && this.returnFocus.isConnected) this.returnFocus.focus();
+    }
+
+    step(id, delta, button) {
+      const next = Math.max(0, Math.min(20, (this.chosen.get(id) || 0) + delta));
+      if (next > 0) this.chosen.set(id, next);
+      else this.chosen.delete(id);
+      this.showError('');
+      this.render();
+      const again = this.listEl.querySelector(`[data-addon="${id}"][data-step="${button.dataset.step}"]`);
+      (again && !again.disabled ? again : this.listEl.querySelector(`[data-addon="${id}"][data-step="1"]`))?.focus();
+    }
+
+    changed() {
+      if (this.start.size !== this.chosen.size) return true;
+      return [...this.chosen].some(([id, count]) => this.start.get(id) !== count);
+    }
+
+    total() {
+      return this.data.addons.reduce((sum, addon) => sum + (this.chosen.get(addon.id) || 0) * addon.price, 0);
+    }
+
+    render() {
+      const data = this.data;
+      const format = this.dialog.dataset.moneyFormat;
+
+      this.titleEl.textContent = `${this.dialog.dataset.labelHeading} · ${data.title}`;
+      this.subtitleEl.textContent = data.variant || '';
+      this.mediaEl.replaceChildren();
+      if (data.image) {
+        const img = document.createElement('img');
+        img.src = data.image;
+        img.alt = '';
+        img.width = 120;
+        img.height = 120;
+        this.mediaEl.append(img);
+      }
+
+      this.listEl.replaceChildren(
+        ...data.addons.map((addon) => {
+          const count = this.chosen.get(addon.id) || 0;
+          // An add-on that sold out can still be taken off, not added.
+          const soldOut = !addon.available;
+          const tile = document.createElement('div');
+          tile.className = 'kiosk-addon';
+          tile.classList.toggle('is-picked', count > 0);
+          tile.classList.toggle('is-sold-out', soldOut);
+
+          const media = document.createElement('div');
+          media.className = 'kiosk-addon__media';
+          if (addon.image) {
+            const img = document.createElement('img');
+            img.src = addon.image;
+            img.alt = '';
+            img.width = 120;
+            img.height = 120;
+            img.loading = 'lazy';
+            media.append(img);
+          }
+
+          const name = document.createElement('span');
+          name.className = 'kiosk-addon__name';
+          name.textContent = addon.title;
+          const price = document.createElement('span');
+          price.className = 'kiosk-addon__price';
+          price.textContent = soldOut ? this.dialog.dataset.labelSoldOut : `+${formatMoney(addon.price, format)}`;
+
+          const stepper = document.createElement('div');
+          stepper.className = 'kiosk-stepper';
+          stepper.setAttribute('role', 'group');
+          stepper.setAttribute('aria-label', addon.title);
+          const button = (step, text, label, disabled) => {
+            const node = document.createElement('button');
+            node.type = 'button';
+            node.className = 'kiosk-stepper__button';
+            node.textContent = text;
+            node.dataset.addon = String(addon.id);
+            node.dataset.step = String(step);
+            node.setAttribute('aria-label', label);
+            node.disabled = disabled || this.saving;
+            return node;
+          };
+          const value = document.createElement('output');
+          value.className = 'kiosk-stepper__value';
+          value.textContent = String(count);
+          stepper.append(
+            button(-1, '−', `Remove one ${addon.title}`, count === 0),
+            value,
+            button(1, '+', `Add one ${addon.title}`, soldOut || count >= 20)
+          );
+
+          tile.append(media, name, price, stepper);
+          return tile;
+        })
+      );
+
+      const total = this.total();
+      this.saveButton.disabled = this.saving || !this.changed();
+      this.saveButton.textContent = this.saving
+        ? this.dialog.dataset.labelSaving
+        : total > 0
+          ? `${this.dialog.dataset.labelSave} · +${formatMoney(total, format)}`
+          : this.dialog.dataset.labelSave;
+    }
+
+    async save() {
+      if (this.saving || !this.changed()) return;
+      this.setSaving(true);
+      this.showError('');
+      try {
+        await this.onSave({
+          line: this.line,
+          addons: [...this.chosen].filter(([, count]) => count > 0).map(([id, quantity]) => ({ id, quantity })),
+          forText: `${this.data.title}${this.data.variant ? ` (${this.data.variant})` : ''}`,
+        });
+        this.setSaving(false);
+        this.returnFocus = null;
+        if (this.dialog.open) this.dialog.close();
+      } catch (error) {
+        this.setSaving(false);
+        this.showError(
+          error.network ? 'Connection problem. Please try again.' : error.message || this.dialog.dataset.msgError
+        );
+      }
+    }
+
+    setSaving(saving) {
+      this.saving = saving;
+      this.dialog.classList.toggle('is-busy', saving);
+      if (this.data) this.render();
+    }
+
+    showError(message) {
+      this.errorEl.textContent = message;
+      this.errorEl.hidden = !message;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* <kiosk-cart>                                                        */
   /* ------------------------------------------------------------------ */
 
@@ -623,6 +813,12 @@
       const changeButton = event.target.closest('[data-kiosk-change]');
       if (changeButton) {
         this.openVariantPicker(changeButton);
+        return;
+      }
+
+      const addonsButton = event.target.closest('[data-kiosk-addons]');
+      if (addonsButton) {
+        this.openAddonsPicker(addonsButton);
         return;
       }
 
@@ -753,6 +949,101 @@
           this.querySelector(`[data-line-key="${CSS.escape(newLine.key)}"] [data-kiosk-change]`)?.focus();
           if (this.variantPicker) this.variantPicker.returnFocus = null;
         }
+        document.dispatchEvent(new CustomEvent('kiosk:cart-updated', { detail: { cart: data } }));
+      } finally {
+        this.setBusy(false);
+      }
+    }
+
+    openAddonsPicker(button) {
+      if (store.state.cart.busy) return;
+      const line = button.closest('[data-line-key]');
+      const json = line && line.querySelector('[data-kiosk-addon-data]');
+      const dialog = document.querySelector('[data-kiosk-addons-dialog]');
+      if (!json || !dialog) return;
+
+      let data;
+      try {
+        data = JSON.parse(json.textContent);
+      } catch (error) {
+        console.error('[kiosk-checkout] bad add-on data', error);
+        return;
+      }
+
+      if (!this.addonsPicker) this.addonsPicker = new AddonsPicker(dialog, (choice) => this.saveAddons(choice));
+      this.addonsPicker.open({
+        data,
+        line: {
+          key: line.dataset.lineKey,
+          variantId: Number(line.dataset.variantId),
+          quantity: Number(line.dataset.quantity) || 1,
+        },
+        returnFocus: button,
+      });
+    }
+
+    /**
+     * Gives one piece of a line the add-ons chosen in the dialog. Shopify ties add-ons to a
+     * product only when both are added in the same request (nested cart lines, parent_id),
+     * so the piece is added again, with its add-ons, then the old one goes:
+     *  - a line of 1: it is removed (its old add-ons go with it, Shopify removes them);
+     *  - a line of more: it keeps the rest (quantity − 1), the new piece is its own line.
+     * Adding first means nothing is lost if Shopify refuses (e.g. an add-on sold out).
+     * Throws so the dialog can show the error.
+     */
+    async saveAddons({ line, addons, forText }) {
+      if (store.state.cart.busy) throw new Error('');
+      this.setBusy(true);
+      this.showError('');
+
+      const targets = [...document.querySelectorAll('[data-kiosk-rerender][data-section-id]')];
+      const group = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      const items = addons.length
+        ? [
+            { id: line.variantId, quantity: 1, properties: { _kiosk_group: group } },
+            ...addons.map((addon) => ({
+              id: addon.id,
+              quantity: addon.quantity,
+              parent_id: line.variantId,
+              properties: { _kiosk_group: group, _kiosk_addon_for: forText },
+            })),
+          ]
+        : [{ id: line.variantId, quantity: 1 }];
+
+      try {
+        const added = await cartRequest('cart/add.js', { items });
+
+        let data;
+        try {
+          data = await cartRequest('cart/change.js', {
+            id: line.key,
+            quantity: line.quantity - 1,
+            sections: targets.map((target) => target.dataset.sectionId),
+            sections_url: window.location.pathname,
+          });
+        } catch (error) {
+          // The new piece is in the cart but the old line is unchanged: show the real cart.
+          window.location.reload();
+          return;
+        }
+
+        // A line of 1 is gone: its note goes to the new piece.
+        if (line.quantity === 1) {
+          const note = lineNotes.get(line.key);
+          lineNotes.delete(line.key);
+          const piece = ((added && added.items) || []).find((item) => item.variant_id === line.variantId);
+          const newKey = piece && piece.key;
+          if (newKey && note && !lineNotes.get(newKey)) lineNotes.set(newKey, note);
+        }
+
+        if (!renderSections(targets, data.sections)) {
+          window.location.reload();
+          return;
+        }
+
+        this.restoreNotes();
+        this.publish();
+        this.showDiscounts(null);
         document.dispatchEvent(new CustomEvent('kiosk:cart-updated', { detail: { cart: data } }));
       } finally {
         this.setBusy(false);
@@ -1599,10 +1890,11 @@
 
     screenLine(line, details) {
       const item = document.createElement('li');
-      item.className = 'kiosk-success__line';
+      // Add-ons come right under their product (the API orders them): marked "+" and indented.
+      item.className = `kiosk-success__line${line.is_addon ? ' is-addon' : ''}`;
       const info = document.createElement('div');
       const title = document.createElement('strong');
-      title.textContent = `${line.quantity} × ${line.title}`;
+      title.textContent = `${line.is_addon ? '+ ' : ''}${line.quantity} × ${line.title}`;
       info.append(title);
       if (details.length) {
         const extra = document.createElement('span');
@@ -1670,11 +1962,11 @@
 
     receiptLine(line, details) {
       const block = document.createElement('div');
-      block.className = 'kiosk-receipt__line';
+      block.className = `kiosk-receipt__line${line.is_addon ? ' is-addon' : ''}`;
       const row = document.createElement('div');
       row.className = 'kiosk-receipt__row';
       const name = document.createElement('span');
-      name.textContent = `${line.quantity} ${line.title}`;
+      name.textContent = `${line.is_addon ? '+ ' : ''}${line.quantity} ${line.title}`;
       row.append(name, this.linePrice(line, 'span'));
       block.append(row);
       details.forEach((detail) => {

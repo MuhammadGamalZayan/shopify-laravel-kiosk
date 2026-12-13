@@ -1,0 +1,39 @@
+{%- comment -%}
+  "Add-ons" dialog for a cart line (one piece of a product with add-ons). One per page;
+  filled by kiosk-checkout.js from the line's add-on JSON (see kiosk-cart-line).
+  Param: settings (the items section's settings).
+{%- endcomment -%}
+<dialog
+  class="kiosk-dialog kiosk-variant-dialog kiosk-addons-dialog"
+  data-kiosk-addons-dialog
+  aria-labelledby="KioskAddonsTitle"
+  style="--kiosk-addon-columns: {{ settings.addons_columns | default: 3 }};"
+  data-money-format="{{ shop.money_format | strip_html | escape }}"
+  data-label-heading="{{ settings.addons_heading | default: 'Add-ons' | escape }}"
+  data-label-save="{{ settings.addons_save | default: 'Save add-ons' | escape }}"
+  data-label-saving="{{ settings.addons_saving | default: 'Saving…' | escape }}"
+  data-label-sold-out="{{ settings.variant_sold_out | default: 'Sold out' | escape }}"
+  data-msg-error="{{ settings.addons_error | default: 'The add-ons couldn’t be saved. Please try again.' | escape }}"
+>
+  <div class="kiosk-dialog__body kiosk-variant">
+    <div class="kiosk-variant__head">
+      <div class="kiosk-variant__media" data-kiosk-addons-media></div>
+      <div class="kiosk-variant__heading">
+        <h2 class="kiosk-variant__title" id="KioskAddonsTitle" data-kiosk-addons-title></h2>
+        <span class="kiosk-variant__price" data-kiosk-addons-subtitle></span>
+      </div>
+      <button type="button" class="kiosk-icon-button" data-kiosk-addons-close aria-label="{{ settings.variant_cancel | escape }}">
+        {% render 'kiosk-icon', icon: 'close', size: 24 %}
+      </button>
+    </div>
+
+    <div class="kiosk-addon-list" data-kiosk-addons-list></div>
+
+    <p class="kiosk-alert kiosk-alert--error" data-kiosk-addons-error role="alert" hidden></p>
+
+    <div class="kiosk-variant__actions">
+      <button type="button" class="kiosk-button kiosk-button--outline" data-kiosk-addons-close>{{ settings.variant_cancel }}</button>
+      <button type="button" class="kiosk-button kiosk-button--primary" data-kiosk-addons-save></button>
+    </div>
+  </div>
+</dialog>

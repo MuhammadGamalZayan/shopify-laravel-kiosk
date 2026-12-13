@@ -1,6 +1,7 @@
 {%- comment -%}
   One order line on the kiosk checkout.
-  Params: item (line_item), show_notes (bool), notes_label, notes_placeholder, change_label.
+  Params: item (line_item), show_notes (bool), notes_label, notes_placeholder, change_label,
+  addons_label, addons_edit_label.
 
   Flavours / sizes are Shopify variants. A product with more than one variant gets a
   "Change" button and its variants as JSON, which kiosk-checkout.js uses to open the
@@ -10,11 +11,36 @@
   assign product = item.product
   assign title = product.title | default: item.title
   assign can_change = false
-  if product and product.has_only_default_variant == false and product.variants.size > 1
+  # An add-on nested under a product (Shopify nested cart lines): shown indented under it,
+  # and Shopify removes it when its product is removed.
+  assign is_addon = false
+  if item.parent_relationship.parent
+    assign is_addon = true
+  endif
+
+  # Add-ons (the product's custom.addons metafield): an "Add-ons" button on the product's line.
+  # The add-ons already under this line are counted from the cart (nested lines).
+  assign addon_products = nil
+  assign has_addons = false
+  if is_addon == false and product
+    assign addon_products = product.metafields.custom.addons.value
+  endif
+  assign can_addons = false
+  if addon_products != blank
+    assign can_addons = true
+  endif
+  for child in cart.items
+    if child.parent_relationship.parent.key == item.key
+      assign has_addons = true
+    endif
+  endfor
+
+  # Switching the size of a line with add-ons would drop them: only "Edit add-ons" there.
+  if is_addon == false and has_addons == false and product and product.has_only_default_variant == false and product.variants.size > 1
     assign can_change = true
   endif
 -%}
-<li class="kiosk-line" data-line-key="{{ item.key }}" data-variant-id="{{ item.variant_id }}" data-quantity="{{ item.quantity }}">
+<li class="kiosk-line{% if is_addon %} kiosk-line--addon{% endif %}" data-line-key="{{ item.key }}" data-variant-id="{{ item.variant_id }}" data-quantity="{{ item.quantity }}">
   <div class="kiosk-line__media">
     {%- if item.image -%}
       {{ item.image | image_url: width: 240, height: 240, crop: 'center' | image_tag: width: 120, height: 120, loading: 'lazy', alt: title }}
@@ -44,7 +70,7 @@
       {%- endfor -%}
     {%- endcapture -%}
 
-    {%- if chips != blank or can_change -%}
+    {%- if chips != blank or can_change or can_addons -%}
       <div class="kiosk-line__options">
         {%- if chips != blank -%}
           <ul class="kiosk-line__chips" role="list">{{ chips }}</ul>
@@ -52,6 +78,12 @@
         {%- if can_change -%}
           <button type="button" class="kiosk-chip-button" data-kiosk-change aria-haspopup="dialog">
             {{ change_label }}<span class="kiosk-visually-hidden"> {{ title }}</span>
+          </button>
+        {%- endif -%}
+        {%- if can_addons -%}
+          <button type="button" class="kiosk-chip-button kiosk-chip-button--addons" data-kiosk-addons aria-haspopup="dialog">
+            {%- if has_addons -%}{{ addons_edit_label | default: 'Edit add-ons' }}{%- else -%}{{ addons_label | default: '+ Add-ons' }}{%- endif -%}
+            <span class="kiosk-visually-hidden"> {{ title }}</span>
           </button>
         {%- endif -%}
       </div>
@@ -82,7 +114,11 @@
       {% if item.quantity <= 1 %}disabled{% endif %}
     >−</button>
     <output class="kiosk-stepper__value" aria-live="polite">{{ item.quantity }}</output>
-    <button type="button" class="kiosk-stepper__button" data-kiosk-qty="1" aria-label="Increase quantity">+</button>
+    {%- comment -%}
+      A piece with add-ons stays one piece: another one (with or without add-ons) comes
+      from the menu, so each piece keeps its own add-ons.
+    {%- endcomment -%}
+    <button type="button" class="kiosk-stepper__button" data-kiosk-qty="1" aria-label="Increase quantity"{% if has_addons %} disabled{% endif %}>+</button>
   </div>
 
   <div class="kiosk-line__price" data-kiosk-line-price>
@@ -96,6 +132,39 @@
   <button type="button" class="kiosk-line__remove" data-kiosk-remove aria-label="Remove {{ title | escape }}">
     {% render 'kiosk-icon', icon: 'trash', size: 26 %}
   </button>
+
+  {%- if can_addons -%}
+    <script type="application/json" data-kiosk-addon-data>
+      {
+        "title": {{ title | json }},
+        "variant": {% if product.has_only_default_variant %}null{% else %}{{ item.variant.title | json }}{% endif %},
+        "image": {% if item.image %}{{ item.image | image_url: width: 240, height: 240, crop: 'center' | json }}{% else %}null{% endif %},
+        "current": {
+          {%- assign first_current = true -%}
+          {%- for child in cart.items -%}
+            {%- if child.parent_relationship.parent.key == item.key -%}
+              {%- unless first_current -%},{%- endunless -%}
+              "{{ child.variant_id }}": {{ child.quantity }}
+              {%- assign first_current = false -%}
+            {%- endif -%}
+          {%- endfor -%}
+        },
+        "addons": [
+          {%- for addon in addon_products -%}
+            {%- assign addon_variant = addon.selected_or_first_available_variant -%}
+            {%- assign addon_image = addon_variant.featured_image | default: addon.featured_image -%}
+            {
+              "id": {{ addon_variant.id | json }},
+              "title": {{ addon.title | json }},
+              "price": {{ addon_variant.price | json }},
+              "available": {{ addon_variant.available | json }},
+              "image": {% if addon_image %}{{ addon_image | image_url: width: 240 | json }}{% else %}null{% endif %}
+            }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+  {%- endif -%}
 
   {%- if can_change -%}
     <script type="application/json" data-kiosk-variant-data>

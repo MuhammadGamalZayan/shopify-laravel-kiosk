@@ -37,4 +37,84 @@
       {%- endunless -%}
     </span>
   </button>
+
+  {%- comment -%}
+    Pop-up subtitle: what's inside this <template> is shown under the product's title in the
+    pop-up (kiosk-menu.js reads it); when it comes out empty, nothing is shown there.
+    The product's own Description is shown separately, under the picture and title.
+
+    The metafield comes from Theme settings → Kiosk screens → "Metafield under the title", e.g.
+    custom.custom_description (namespace.key; a key alone means the "custom" namespace).
+    It's a theme setting, not a setting of the menu section, because the cards of the other
+    collections are rendered by the kiosk-menu-grid section, which can't read the menu's settings.
+
+    To show another metafield under it as well, copy one of these into the <template>,
+    after the first one, and change NAMESPACE.KEY (and the label):
+
+      Text (single line / multi-line):
+      {%- if product.metafields.NAMESPACE.KEY != blank -%}
+        <p class="kiosk-pick__meta">{{ product.metafields.NAMESPACE.KEY.value | escape | newline_to_br }}</p>
+      {%- endif -%}
+
+      Rich text:
+      {%- if product.metafields.NAMESPACE.KEY != blank -%}
+        <div class="kiosk-pick__meta">{{ product.metafields.NAMESPACE.KEY | metafield_tag }}</div>
+      {%- endif -%}
+
+      With a label in front (e.g. "Allergens: nuts, milk"):
+      {%- if product.metafields.NAMESPACE.KEY != blank -%}
+        <p class="kiosk-pick__meta"><strong>Allergens:</strong> {{ product.metafields.NAMESPACE.KEY.value | escape }}</p>
+      {%- endif -%}
+
+    To stop showing one, delete its lines.
+  {%- endcomment -%}
+  {%- liquid
+    assign subtitle_path = settings.kiosk_menu_subtitle_metafield | strip
+    assign subtitle_field = nil
+    if subtitle_path != blank
+      assign subtitle_parts = subtitle_path | split: '.'
+      if subtitle_parts.size > 1
+        assign subtitle_namespace = subtitle_parts | first
+        assign subtitle_key = subtitle_parts | last
+        assign subtitle_field = product.metafields[subtitle_namespace][subtitle_key]
+      else
+        assign subtitle_field = product.metafields.custom[subtitle_path]
+      endif
+    endif
+  -%}
+  <template data-kiosk-subtitle>
+    {%- if subtitle_field != blank -%}
+      {%- if subtitle_field.type contains 'rich_text' -%}
+        <div class="kiosk-pick__meta">{{ subtitle_field | metafield_tag }}</div>
+      {%- elsif subtitle_field.type contains 'list.' -%}
+        <p class="kiosk-pick__meta">{{ subtitle_field.value | join: ', ' | escape }}</p>
+      {%- else -%}
+        <p class="kiosk-pick__meta">{{ subtitle_field.value | escape | newline_to_br }}</p>
+      {%- endif -%}
+    {%- endif -%}
+  </template>
+
+  {%- comment -%}
+    Add-ons for the pop-up: the products picked in this product's "Addons" metafield
+    (custom.addons, a list of products). Each add-on is a product with its own price;
+    its first available variant is the one added to the cart.
+  {%- endcomment -%}
+  {%- assign addon_products = product.metafields.custom.addons.value -%}
+  {%- if addon_products != blank -%}
+    <script type="application/json" data-kiosk-addons>
+      [
+        {%- for addon in addon_products -%}
+          {%- assign addon_variant = addon.selected_or_first_available_variant -%}
+          {%- assign addon_image = addon_variant.featured_image | default: addon.featured_image -%}
+          {
+            "id": {{ addon_variant.id | json }},
+            "title": {{ addon.title | json }},
+            "price": {{ addon_variant.price | json }},
+            "available": {{ addon_variant.available | json }},
+            "image": {% if addon_image %}{{ addon_image | image_url: width: 240 | json }}{% else %}null{% endif %}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    </script>
+  {%- endif -%}
 </li>

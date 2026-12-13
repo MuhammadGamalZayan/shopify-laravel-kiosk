@@ -3,7 +3,8 @@
   Quantity changes and removals go through Shopify's Cart API (kiosk-checkout.js),
   which re-renders this section (and the summary) without reloading the page.
   Flavours / sizes are Shopify variants: "Change" opens kiosk-variant-dialog, which
-  only offers combinations that exist and are in stock.
+  only offers combinations that exist and are in stock. Products with add-ons get an
+  "Add-ons" button that opens kiosk-addons-dialog for that piece.
 {%- endcomment -%}
 {%- render 'kiosk-login-guard' -%}
 {{ 'kiosk-checkout.css' | asset_url | stylesheet_tag }}
@@ -47,7 +48,9 @@
             show_notes: section.settings.show_notes,
             notes_label: section.settings.notes_label,
             notes_placeholder: section.settings.notes_placeholder,
-            change_label: section.settings.change_label
+            change_label: section.settings.change_label,
+            addons_label: section.settings.addons_label,
+            addons_edit_label: section.settings.addons_edit_label
           -%}
         {%- endfor -%}
       </ul>
@@ -57,6 +60,7 @@
 
 {%- comment -%} Outside <kiosk-cart> so re-rendering the lines never removes an open dialog. {%- endcomment -%}
 {%- render 'kiosk-variant-dialog', settings: section.settings -%}
+{%- render 'kiosk-addons-dialog', settings: section.settings -%}
 
 {% schema %}
 {
@@ -74,6 +78,15 @@
     { "type": "text", "id": "variant_cancel", "label": "Cancel button", "default": "Cancel" },
     { "type": "text", "id": "variant_sold_out", "label": "Sold out label", "default": "Sold out" },
     { "type": "text", "id": "variant_error", "label": "Update failed message", "default": "This item couldn’t be changed. Please try again." },
+    { "type": "header", "content": "Add-ons" },
+    { "type": "paragraph", "content": "For products with add-ons (their Addons metafield, custom.addons): a button on the line opens the add-ons of that piece." },
+    { "type": "select", "id": "addons_columns", "label": "Add-ons per row", "info": "Phones always show 2.", "options": [{ "value": "2", "label": "2" }, { "value": "3", "label": "3" }, { "value": "4", "label": "4" }], "default": "3" },
+    { "type": "text", "id": "addons_label", "label": "Button (no add-ons yet)", "default": "+ Add-ons" },
+    { "type": "text", "id": "addons_edit_label", "label": "Button (has add-ons)", "default": "Edit add-ons" },
+    { "type": "text", "id": "addons_heading", "label": "Pop-up title", "default": "Add-ons" },
+    { "type": "text", "id": "addons_save", "label": "Save button", "default": "Save add-ons" },
+    { "type": "text", "id": "addons_saving", "label": "Save button while saving", "default": "Saving…" },
+    { "type": "text", "id": "addons_error", "label": "Save failed message", "default": "The add-ons couldn’t be saved. Please try again." },
     { "type": "text", "id": "free_label", "label": "Price of a free item (gift, Buy X get Y)", "default": "FREE" },
     { "type": "header", "content": "Notes" },
     { "type": "checkbox", "id": "show_notes", "label": "Let customers add a note per item", "default": true },

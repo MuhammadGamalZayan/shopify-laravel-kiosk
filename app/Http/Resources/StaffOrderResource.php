@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Concerns\PresentsPrices;
 use App\Models\KioskCheckout;
+use App\Support\OrderLines;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -38,8 +39,9 @@ class StaffOrderResource extends JsonResource
                 'variant_title' => $line['variant_title'],
                 'quantity' => $line['quantity'],
                 'note' => $line['note'],
+                'is_addon' => $line['is_addon'],
                 ...$this->linePrices($line),
-            ], $this->lines),
+            ], OrderLines::forDisplay($this->lines)),
             ...$this->orderPrices(),
             'tax' => $this->order_tax ? $this->money($this->order_tax) : null,
             'kitchen_status' => $this->kitchen_status?->value,
